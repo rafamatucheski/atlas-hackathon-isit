@@ -3,12 +3,13 @@
    Teams ⇄ Atlas ⇄ ServiceNow ⇄ IA, com diagrama animado.
    ========================================================= */
 
+// w = largura da caixa (cabe o texto em PT, EN e ES)
 const NODES = {
-  teams: { label: 'Microsoft Teams', sub: 'Bot Framework', x: 62,  y: 40, cls: 'n-teams' },
-  nexo:  { label: 'Atlas',         sub: 'Azure Bot',     x: 210, y: 40, cls: 'n-nexo' },
-  snow:  { label: 'ServiceNow',      sub: 'REST · Table API', x: 358, y: 40, cls: 'n-snow' },
-  ai:    { label: 'IA generativa',   sub: 'RAG · visão · guardrails', x: 128, y: 112, cls: 'n-ai' },
-  entra: { label: 'Entra ID',        sub: 'Graph API · MFA', x: 292, y: 112, cls: 'n-entra' },
+  teams: { label: 'Microsoft Teams', sub: 'Bot Framework',    x: 68,  y: 36,  w: 128, cls: 'n-teams' },
+  nexo:  { label: 'Atlas',           sub: 'Azure Bot',        x: 210, y: 36,  w: 112, cls: 'n-nexo' },
+  snow:  { label: 'ServiceNow',      sub: 'REST · Table API', x: 352, y: 36,  w: 128, cls: 'n-snow' },
+  ai:    { label: 'IA generativa',   sub: 'RAG · visão',      x: 124, y: 112, w: 128, cls: 'n-ai' },
+  entra: { label: 'Entra ID',        sub: 'Graph · MFA',      x: 296, y: 112, w: 128, cls: 'n-entra' },
 };
 const EDGES = [['teams', 'nexo'], ['nexo', 'snow'], ['nexo', 'ai'], ['nexo', 'entra'], ['snow', 'entra']];
 
@@ -30,7 +31,13 @@ const Integration = {
             <strong>${ic('zap', 16)} Integração ao vivo</strong>
             <small>Eventos reais da demonstração · ${esc(CONFIG.instance)}</small>
           </div>
-          <button class="icon-btn con-close" type="button" title="Minimizar (I)">${ic('chevD', 18)}</button>
+          <div class="con-tools">
+            <div class="con-modes" role="radiogroup" aria-label="Posição do painel">
+              <button type="button" data-mode="side" title="Fixar na lateral (não cobre a tela)">${ic('split', 15)}</button>
+              <button type="button" data-mode="mini" title="Modo compacto (flutuante)">${ic('layers', 15)}</button>
+            </div>
+            <button class="icon-btn con-close" type="button" title="Minimizar (I)">${ic('chevD', 18)}</button>
+          </div>
         </header>
         <div class="con-diagram">${this.diagram()}</div>
         <div class="con-stats">
@@ -42,7 +49,19 @@ const Integration = {
       </div>`;
     $('.con-pill', box).onclick = () => this.toggle(true);
     $('.con-close', box).onclick = () => this.toggle(false);
+    $$('.con-modes [data-mode]', box).forEach(b => b.onclick = () => this.setMode(b.dataset.mode));
+    this.setMode(store.get('conMode', 'side'));
     this.lat = [];
+  },
+
+  /** side = encaixado na lateral (empurra a tela) · mini = cartão flutuante compacto */
+  setMode(m) {
+    this.mode = m === 'mini' ? 'mini' : 'side';
+    store.set('conMode', this.mode);
+    const box = $('#console');
+    box.dataset.mode = this.mode;
+    $$('.con-modes [data-mode]', box).forEach(b => { const on = b.dataset.mode === this.mode; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+    document.body.classList.toggle('console-side', this.open && this.mode === 'side');
   },
 
   diagram() {
@@ -52,13 +71,15 @@ const Integration = {
     };
     const node = (k) => {
       const n = NODES[k];
+      // o texto encolhe sozinho (textLength) se o idioma deixar a frase mais longa que a caixa
+      const fit = (s, px, max) => s.length * px > max ? ` textLength="${max}" lengthAdjust="spacingAndGlyphs"` : '';
       return `<g class="con-node ${n.cls}" id="n-${k}" transform="translate(${n.x} ${n.y})">
-        <rect x="-62" y="-19" width="124" height="38" rx="10"/>
-        <text y="-2" text-anchor="middle" class="t1">${n.label}</text>
-        <text y="12" text-anchor="middle" class="t2">${n.sub}</text>
+        <rect x="${-n.w / 2}" y="-20" width="${n.w}" height="40" rx="10"/>
+        <text y="-3" text-anchor="middle" class="t1"${fit(tr(n.label), 6.6, n.w - 14)}>${esc(n.label)}</text>
+        <text y="11" text-anchor="middle" class="t2"${fit(tr(n.sub), 5.5, n.w - 14)}>${esc(n.sub)}</text>
       </g>`;
     };
-    return `<svg viewBox="0 0 420 140" class="con-svg" role="img" aria-label="Arquitetura: Teams, Atlas, ServiceNow e IA">
+    return `<svg viewBox="0 0 420 138" class="con-svg" role="img" aria-label="Arquitetura: Teams, Atlas, ServiceNow e IA">
       ${EDGES.map(edge).join('')}
       <g class="con-pulses"></g>
       ${Object.keys(NODES).map(node).join('')}
@@ -69,6 +90,7 @@ const Integration = {
     this.open = force ?? !this.open;
     $('#console').classList.toggle('is-open', this.open);
     document.body.classList.toggle('console-open', this.open);
+    document.body.classList.toggle('console-side', this.open && this.mode === 'side');
     $('.con-pill').setAttribute('aria-expanded', this.open);
   },
 

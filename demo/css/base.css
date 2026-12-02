@@ -281,6 +281,36 @@ body:not([data-view="dash"]) #console { bottom: 16px; }
 /* ---------- toast ---------- */
 #toasts { position: fixed; right: 16px; bottom: 64px; z-index: 65; display: flex; flex-direction: column; gap: 10px; align-items: flex-end; pointer-events: none; }
 body.console-open #toasts { right: 492px; }
+
+/* ---------- console: modos lateral (encaixado) e compacto ---------- */
+:root { --con-w: 380px; }
+.con-tools { display: flex; align-items: center; gap: 6px; }
+.con-modes { display: flex; gap: 2px; padding: 2px; border-radius: 8px; background: rgba(255,255,255,.06); }
+.con-modes button { display: grid; place-items: center; width: 28px; height: 26px; border-radius: 6px; color: #8aa3ae; }
+.con-modes button:hover { color: #fff; background: rgba(255,255,255,.08); }
+.con-modes button.on { background: #1f3a46; color: var(--sn-green); }
+
+/* lateral: ocupa a direita inteira e a tela encolhe para não ficar por baixo */
+#stage, #rolebar { transition: right .35s ease, padding .4s ease, gap .4s ease; }
+body.console-side #stage, body.console-side #rolebar { right: var(--con-w); }
+body.console-side #console.is-open { top: 0; right: 0; bottom: 0 !important; }
+body.console-side #console.is-open .con-panel { width: var(--con-w); max-width: none; height: 100%; border-radius: 0; box-shadow: -8px 0 30px rgba(0,0,0,.25), inset 1px 0 0 rgba(255,255,255,.07); animation: conSide .3s ease; }
+body.console-side #toasts { right: calc(var(--con-w) + 16px); }
+body.console-side #presenter { left: calc((100% - var(--con-w)) / 2); max-width: calc(100% - var(--con-w) - 24px); }
+body.console-side #pr-handle { left: calc((100% - var(--con-w)) / 2); }
+@keyframes conSide { from { transform: translateX(30px); opacity: 0; } }
+body.console-side .con-head { padding-top: 14px; }
+
+/* compacto: cartão pequeno com o diagrama, os números e as 3 últimas chamadas */
+#console[data-mode="mini"] .con-panel { width: 330px; height: auto; max-height: 340px; }
+#console[data-mode="mini"] .con-head small { display: none; }
+#console[data-mode="mini"] .con-head { padding: 8px 8px 4px 12px; }
+#console[data-mode="mini"] .con-stats { gap: 10px; padding: 2px 12px 6px; font-size: 11px; }
+#console[data-mode="mini"] .con-log { max-height: 108px; }
+#console[data-mode="mini"] .con-log .con-row:nth-child(n+4) { display: none; }
+#console[data-mode="mini"] .con-note, #console[data-mode="mini"] .con-body { display: none !important; }
+#console[data-mode="mini"] .con-row { padding: 4px 12px; }
+@media (max-width: 1100px) { :root { --con-w: 320px; } }
 .toast {
   width: 360px; pointer-events: auto; cursor: pointer; border-radius: 10px; padding: 10px 12px 12px;
   background: color-mix(in srgb, var(--tm-surface) 94%, transparent); backdrop-filter: blur(20px);
