@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Atlas · Arquitetura de referência</title>
+<style>
+  :root {
+    --ink: #1f2a33; --ink2: #5d6b77; --ink3: #8a97a3; --line: #d5dce2;
+    --m365: #6264a7; --m365-bg: #f1f1fb; --sn: #1b6e5a; --sn-bg: #eef7f3; --id: #1f6fb5; --id-bg: #eef5fc;
+    --az: #2f6fc0; --orange: #ff6a13; --orange-bg: #fff3eb;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1600px; height: 900px; background: #fff; font-family: "Segoe UI", Arial, sans-serif; color: var(--ink); overflow: hidden; }
+  .c { position: relative; width: 1600px; height: 900px; }
+  .abs { position: absolute; }
+  h1 { position: absolute; left: 40px; top: 18px; margin: 0; font-size: 28px; font-weight: 700; display: flex; align-items: center; gap: 12px; }
+  h1 img { width: 38px; height: 38px; }
+  .sub { position: absolute; left: 92px; top: 56px; font-size: 14px; color: var(--ink2); }
+  .ref { position: absolute; right: 40px; top: 30px; font-size: 11.5px; font-weight: 700; letter-spacing: .12em; color: var(--ink3); }
+  .zone { position: absolute; border-radius: 14px; border: 1.5px solid; }
+  .zone > .zt { position: absolute; left: 16px; top: 10px; font-size: 11.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+  .z-m365 { background: var(--m365-bg); border-color: #c9c9ec; } .z-m365 > .zt { color: var(--m365); }
+  .z-sn { background: var(--sn-bg); border-color: #bfe0d3; } .z-sn > .zt { color: var(--sn); left: auto; right: 16px; }
+  .z-id { background: var(--id-bg); border-color: #c4dcf2; } .z-id > .zt { color: var(--id); }
+  .z-az { background: #fff; border-color: #c4dcf2; border-style: dashed; } .z-az > .zt { color: var(--az); }
+  .z-loop { background: #fafbfc; border-color: var(--line); } .z-loop > .zt { color: var(--ink2); }
+  .b { position: absolute; background: #fff; border: 1.5px solid; border-radius: 10px; padding: 9px 12px 8px; }
+  .b h3 { margin: 0; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .b p { margin: 3px 0 0; font-size: 11.6px; line-height: 1.38; color: var(--ink2); }
+  .b ul { margin: 4px 0 0; padding-left: 16px; font-size: 11.6px; line-height: 1.45; color: var(--ink2); }
+  .b-m365 { border-color: #a9aadf; } .b-m365 h3 { color: var(--m365); }
+  .b-sn { border-color: #8ccab3; } .b-sn h3 { color: var(--sn); }
+  .b-id { border-color: #94c0e6; } .b-id h3 { color: var(--id); }
+  .b-az { border-color: #94c0e6; border-style: dashed; } .b-az h3 { color: var(--az); }
+  .b-new { box-shadow: 0 0 0 3px rgba(255,106,19,.18); border-color: var(--orange); }
+  .tag { font-size: 9.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 2px 6px; border-radius: 4px; white-space: nowrap; }
+  .t-nat { background: #e2f3ec; color: #1b6e5a; } .t-cfg { background: #e6effa; color: #2f6fc0; } .t-dev { background: #f2e9fb; color: #7b3fc0; } .t-opt { background: #f1f3f5; color: #5d6b77; }
+  .chip { position: absolute; display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px 0 6px; border-radius: 15px; background: #fff; border: 1.5px solid #c9c9ec; font-size: 12.5px; font-weight: 600; color: var(--ink); }
+  .chip i { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 10px; font-weight: 800; color: #fff; }
+  .lbl { position: absolute; font-size: 10.5px; font-weight: 600; color: var(--ink2); background: rgba(255,255,255,.85); padding: 0 3px; border-radius: 3px; }
+  .step { position: absolute; height: 46px; border-radius: 8px; background: #fff; border: 1.5px solid; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 11.8px; font-weight: 600; line-height: 1.25; padding: 0 8px; }
+  .s-kb { border-color: #f0b98e; color: #9a4a10; background: var(--orange-bg); } .s-kb.ok { border-color: #8ccab3; color: var(--sn); background: #fff; }
+  .s-gm { border-color: #a9aadf; color: var(--m365); } .s-gm.ok { border-color: #8ccab3; color: var(--sn); }
+  .legend { position: absolute; left: 40px; bottom: 12px; display: flex; gap: 18px; align-items: center; font-size: 11px; color: var(--ink2); }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .note { position: absolute; right: 40px; bottom: 12px; font-size: 11.5px; font-weight: 700; color: var(--ink); }
+  svg { position: absolute; inset: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+<div class="c">
+  <h1><img src="../demo/assets/atlas-logo.svg" alt="">Atlas no Teams</h1>
+  <div class="sub">Microsoft Teams na frente, ServiceNow no centro: identidade corporativa, base aprovada, automações com aprovação e melhoria contínua</div>
+  <div class="ref">ARQUITETURA DE REFERÊNCIA</div>
+
+  <!-- Entra ID -->
+  <div class="zone z-id" style="left:40px;top:92px;width:1520px;height:62px"></div>
+  <div class="b b-id" style="left:56px;top:100px;width:300px;height:46px;padding:6px 12px"><h3>Microsoft Entra ID <span class="tag t-nat">nativo</span></h3><p style="margin-top:0">Conta corporativa · SSO · MFA reforçada</p></div>
+  <div class="abs" style="left:376px;top:104px;width:1160px;font-size:12px;color:var(--ink2);line-height:1.45">
+    <b style="color:var(--id)">Identidade do bot e do funcionário são distintas.</b> As permissões do usuário controlam o que ele vê e pede. Ações sensíveis (reset de senha, desbloqueio) só depois de <b>MFA via Acesso Condicional</b>.
+  </div>
+
+  <!-- Microsoft 365 -->
+  <div class="zone z-m365" style="left:40px;top:172px;width:310px;height:432px"><div class="zt">Microsoft 365</div></div>
+  <div class="b b-m365" style="left:56px;top:200px;width:278px;height:200px">
+    <h3>Microsoft Teams <span class="tag t-nat">nativo</span></h3>
+    <p>Chat 1:1 com o Atlas · app próprio, single tenant</p>
+    <ul>
+      <li>Texto, <b>voz</b> (ditado) ou <b>print</b> colado</li>
+      <li>Cards com passo a passo e <b>fontes</b></li>
+      <li>Status do chamado e <b>avisos</b> no feed</li>
+      <li>Chat direto com o técnico</li>
+      <li>PT · ES · EN</li>
+    </ul>
+  </div>
+  <div class="b b-m365" style="left:56px;top:432px;width:278px;height:88px">
+    <h3>Microsoft Graph <span class="tag t-cfg">config.</span></h3>
+    <p>Avisos proativos no Teams (feed de Atividade) · revoga sessões antigas após reset</p>
+  </div>
+  <div class="chip" style="left:56px;top:532px"><i style="background:#6264a7">C</i>Colaborador</div>
+  <div class="chip" style="left:184px;top:532px"><i style="background:#1b6e5a">T</i>Técnico</div>
+  <div class="chip" style="left:56px;top:568px"><i style="background:#c25a12">G</i>Gestor</div>
+
+  <!-- ServiceNow -->
+  <div class="zone z-sn" style="left:372px;top:172px;width:924px;height:432px"><div class="zt">ServiceNow · instância corporativa</div></div>
+  <!-- linha 1 -->
+  <div class="b b-sn" style="left:390px;top:200px;width:205px;height:98px"><h3>Adaptador Teams <span class="tag t-nat">nativo</span></h3><p>Conexão nativa · liga a conta do Teams ao usuário</p></div>
+  <div class="b b-sn" style="left:613px;top:200px;width:205px;height:98px"><h3>Virtual Agent <span class="tag t-cfg">config.</span></h3><p>Conduz a conversa: orienta, faz a triagem e abre o chamado</p></div>
+  <div class="b b-sn" style="left:836px;top:200px;width:205px;height:98px"><h3>AI Search <span class="tag t-nat">nativo</span></h3><p>Busca só no conteúdo que o usuário pode ver · base + SharePoint</p></div>
+  <div class="b b-sn" style="left:1059px;top:200px;width:219px;height:98px"><h3>Now Assist <span class="tag t-cfg">config.</span></h3><p>IA generativa: responde citando fontes, resume para o técnico, rascunha artigos</p></div>
+  <!-- linha 2 -->
+  <div class="b b-sn" style="left:390px;top:316px;width:205px;height:98px"><h3>Predictive Intelligence <span class="tag t-cfg">config.</span></h3><p>Sugere categoria, prioridade e fila certa</p></div>
+  <div class="b b-sn b-new" style="left:613px;top:316px;width:205px;height:98px"><h3>ITSM <span class="tag t-nat">nativo</span></h3><p>Incidente completo (print, tentativas, histórico) · <b>incidente em massa</b> · SLA</p></div>
+  <div class="b b-sn" style="left:836px;top:316px;width:205px;height:98px"><h3>Base de conhecimento <span class="tag t-nat">nativo</span></h3><p>Artigos publicados e vigentes · feedback 👍👎</p></div>
+  <div class="b b-sn b-new" style="left:1059px;top:316px;width:219px;height:98px"><h3>Performance Analytics <span class="tag t-nat">nativo</span></h3><p>KPIs e tendências · base para as <b>perguntas do gestor</b></p></div>
+  <!-- linha 3 -->
+  <div class="b b-sn b-new" style="left:390px;top:432px;width:428px;height:88px"><h3>Flow Designer + Integration Hub <span class="tag t-cfg">config.</span></h3><p>Automações <b>aprovadas</b> e auditadas: reset de senha com MFA, desbloqueio no AD (MID Server), avisos no Teams via Graph</p></div>
+  <div class="b b-sn b-new" style="left:836px;top:432px;width:205px;height:88px"><h3>Change · Problem · Tarefas <span class="tag t-nat">nativo</span></h3><p>Planos de ação aprovados pelo gestor</p></div>
+  <div class="b b-sn" style="left:1059px;top:432px;width:219px;height:88px"><h3>Pesquisas (CSAT) <span class="tag t-nat">nativo</span></h3><p>Avaliação respondida no próprio chat do Teams</p></div>
+  <!-- linha 4 -->
+  <div class="b b-sn" style="left:390px;top:538px;width:888px;height:56px;display:flex;align-items:center;gap:18px"><h3 style="white-space:nowrap">Service Operations Workspace <span class="tag t-nat" style="margin-left:6px">nativo</span></h3><p style="margin:0">Fila do técnico com o chamado completo e o resumo do Now Assist · responde ao usuário pelo Teams, sem ligar</p></div>
+
+  <!-- Azure (opcional) + segurança -->
+  <div class="zone z-az" style="left:1314px;top:172px;width:246px;height:136px"><div class="zt">Opcional · Azure</div></div>
+  <div class="b b-az" style="left:1328px;top:200px;width:218px;height:94px"><h3>Azure OpenAI <span class="tag t-opt">opcional</span></h3><p>Visão: <b>lê o print</b> e extrai o código de erro · via Generative AI Controller</p></div>
+  <div class="zone z-loop" style="left:1314px;top:322px;width:246px;height:282px"><div class="zt" style="color:var(--orange)">Uso seguro</div></div>
+  <div class="abs" style="left:1328px;top:350px;width:220px;font-size:12px;line-height:1.5;color:var(--ink)">
+    <div style="margin-bottom:6px">✓ Responde só com a <b>base aprovada</b></div>
+    <div style="margin-bottom:6px">✓ <b>Nunca pede senha</b></div>
+    <div style="margin-bottom:6px">✓ Usuário <b>confirma</b> o chamado</div>
+    <div style="margin-bottom:6px">✓ Ações só com <b>MFA</b> e fluxos aprovados</div>
+    <div style="margin-bottom:6px">✓ Dados pessoais mascarados</div>
+    <div>✓ Tudo registrado e rastreável por região</div>
+  </div>
+
+  <!-- ciclos -->
+  <div class="zone z-loop" style="left:40px;top:622px;width:752px;height:222px"><div class="zt">Como a base melhora · sem retreinar o modelo</div></div>
+  <div class="step s-kb" style="left:58px;top:660px;width:150px">TI resolve o incidente e registra a solução</div>
+  <div class="step s-kb" style="left:240px;top:660px;width:150px">Now Assist rascunha o artigo</div>
+  <div class="step s-kb" style="left:422px;top:660px;width:150px">TI revisa e aprova</div>
+  <div class="step s-kb ok" style="left:604px;top:660px;width:170px">Publicação · AI Search reindexa</div>
+  <div class="step s-kb" style="left:58px;top:752px;width:332px">Feedback 👍👎 e artigos abaixo de 70% de utilidade geram revisão automática</div>
+  <div class="abs" style="left:422px;top:752px;width:352px;font-size:11.6px;color:var(--ink2);line-height:1.45">Nada é publicado sem revisão humana. A próxima pessoa com o mesmo problema resolve sozinha.</div>
+
+  <div class="zone z-loop" style="left:808px;top:622px;width:752px;height:222px"><div class="zt">Como a gestão age · do dado ao plano de ação</div></div>
+  <div class="step s-gm" style="left:826px;top:660px;width:150px">Gestor pergunta em linguagem natural</div>
+  <div class="step s-gm" style="left:1008px;top:660px;width:150px">Now Assist + PA analisam e mostram o gráfico</div>
+  <div class="step s-gm" style="left:1190px;top:660px;width:150px">Plano de ação sugerido (dono, prazo, impacto)</div>
+  <div class="step s-gm ok" style="left:1372px;top:660px;width:170px">Gestor aprova → Change, Problem e tarefas</div>
+  <div class="step s-gm" style="left:826px;top:752px;width:332px">Responsáveis avisados nos canais do Teams</div>
+  <div class="abs" style="left:1190px;top:752px;width:352px;font-size:11.6px;color:var(--ink2);line-height:1.45">Incidentes em massa detectados pelo Atlas viram um único problema, com os afetados avisados de uma vez.</div>
+
+  <!-- setas -->
+  <svg viewBox="0 0 1600 900">
+    <defs>
+      <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6b7a86"/></marker>
+      <marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff6a13"/></marker>
+    </defs>
+    <g fill="none" stroke="#6b7a86" stroke-width="1.8">
+      <!-- Teams <-> Adaptador -->
+      <path d="M336 249 L388 249" marker-start="url(#a)" marker-end="url(#a)"/>
+      <!-- linha 1 -->
+      <path d="M597 249 L611 249" marker-end="url(#a)"/>
+      <path d="M820 249 L834 249" marker-start="url(#a)" marker-end="url(#a)"/>
+      <path d="M1043 249 L1057 249" marker-start="url(#a)" marker-end="url(#a)"/>
+      <!-- VA -> ITSM -->
+      <path d="M715 300 L715 314" marker-end="url(#a)"/>
+      <!-- PI -> ITSM -->
+      <path d="M597 365 L611 365" marker-end="url(#a)"/>
+      <!-- KB -> AI Search -->
+      <path d="M938 314 L938 300" marker-end="url(#a)"/>
+      <!-- Now Assist <-> PA -->
+      <path d="M1168 300 L1168 314" marker-start="url(#a)" marker-end="url(#a)"/>
+      <!-- ITSM -> Flow -->
+      <path d="M715 416 L715 430" marker-end="url(#a)"/>
+      <!-- Flow -> Graph -->
+      <path d="M388 476 L336 476" marker-end="url(#a)"/>
+      <!-- Graph -> Teams -->
+      <path d="M195 430 L195 402" marker-end="url(#a)"/>
+      <!-- Workspace <-> técnico -->
+      <path d="M388 566 C360 566 330 552 318 549" marker-end="url(#a)"/>
+    </g>
+    <g fill="none" stroke="#1f6fb5" stroke-width="1.6" stroke-dasharray="5 4">
+      <!-- Entra -> Teams / Adaptador -->
+      <path d="M195 156 L195 198" marker-end="url(#a)"/>
+      <path d="M492 156 L492 198" marker-end="url(#a)"/>
+      <!-- Now Assist <-> Azure OpenAI (opcional) -->
+      <path d="M1280 249 L1326 249" marker-start="url(#a)" marker-end="url(#a)"/>
+    </g>
+    <g fill="none" stroke="#ff6a13" stroke-width="1.8">
+      <path d="M210 683 L238 683" marker-end="url(#ao)"/>
+      <path d="M392 683 L420 683" marker-end="url(#ao)"/>
+      <path d="M574 683 L602 683" marker-end="url(#ao)"/>
+    </g>
+    <g fill="none" stroke="#6264a7" stroke-width="1.8">
+      <path d="M978 683 L1006 683" marker-end="url(#a)"/>
+      <path d="M1160 683 L1188 683" marker-end="url(#a)"/>
+      <path d="M1342 683 L1370 683" marker-end="url(#a)"/>
+      <path d="M1457 708 C1457 735 1180 740 1160 770" marker-end="url(#a)"/>
+    </g>
+  </svg>
+  <div class="lbl" style="left:345px;top:232px">HTTPS</div>
+  <div class="lbl" style="left:722px;top:300px">abre o chamado</div>
+  <div class="lbl" style="left:945px;top:300px">indexação</div>
+  <div class="lbl" style="left:1175px;top:300px">perguntas do gestor</div>
+  <div class="lbl" style="left:722px;top:416px">eventos</div>
+  <div class="lbl" style="left:342px;top:459px">avisos</div>
+  <div class="lbl" style="left:202px;top:166px">login</div>
+  <div class="lbl" style="left:499px;top:166px">SSO do ServiceNow</div>
+
+  <div class="legend">
+    <span><svg width="30" height="8" style="position:static"><path d="M0 4H30" stroke="#6b7a86" stroke-width="2"/></svg>Dados / ações</span>
+    <span><svg width="30" height="8" style="position:static"><path d="M0 4H30" stroke="#1f6fb5" stroke-width="2" stroke-dasharray="5 4"/></svg>Identidade / opcional</span>
+    <span><span class="tag t-nat">nativo</span> já existe no produto</span>
+    <span><span class="tag t-cfg">config.</span> configuração</span>
+    <span style="color:var(--orange);font-weight:700">■ contorno laranja: o que a demo do Atlas acrescenta</span>
+  </div>
+  <div class="note">Ferramentas que já temos: Teams + ServiceNow · Azure OpenAI é opcional</div>
+</div>
+</body>
+</html>

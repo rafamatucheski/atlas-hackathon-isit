@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas · Demo</title>
+<link rel="icon" type="image/svg+xml" href="assets/atlas-logo.svg">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/teams.css">
+<link rel="stylesheet" href="css/snow.css">
+<link rel="stylesheet" href="css/dash.css">
+<link rel="stylesheet" href="css/before.css">
+<link rel="stylesheet" href="css/arch.css">
+<link rel="stylesheet" href="css/desktop.css">
+</head>
+<body data-theme="light" data-view="teams">
+
+<!-- Quem está na tela (colaborador, técnico, gestor) -->
+<div id="rolebar"></div>
+
+<div id="stage">
+  <section id="pane-before" class="pane" aria-label="Antes e depois"></section>
+  <section id="pane-desktop" class="pane" aria-label="Computador"></section>
+  <section id="pane-teams" class="pane" aria-label="Microsoft Teams"></section>
+  <div id="split-bridge" aria-hidden="true"><span></span></div>
+  <section id="pane-snow" class="pane" aria-label="ServiceNow"></section>
+  <section id="pane-dash" class="pane" aria-label="Painel do gestor"></section>
+  <section id="pane-arch" class="pane" aria-label="Arquitetura"></section>
+</div>
+
+<!-- Barra do apresentador -->
+<div id="presenter" role="toolbar" aria-label="Controles da demonstração"></div>
+
+<!-- Console de integração -->
+<aside id="console" aria-label="Integração ao vivo"></aside>
+
+<!-- Toasts -->
+<div id="toasts" aria-live="polite"></div>
+
+<!-- Dica de atalhos -->
+<div id="help" hidden></div>
+
+<script src="js/core.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/data.js"></script>
+<script src="js/integration.js"></script>
+<script src="js/social.js"></script>
+<script src="js/voice.js"></script>
+<script src="js/teams.js"></script>
+<script src="js/snow.js"></script>
+<script src="js/ask.js"></script>
+<script src="js/dash.js"></script>
+<script src="js/before.js"></script>
+<script src="js/arch.js"></script>
+<script src="js/desktop.js"></script>
+<script src="js/roles.js"></script>
+<script src="js/flow.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="512" height="512">
+  <title>Atlas</title>
+  <defs>
+    <linearGradient id="atlas-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7d81f2"/>
+      <stop offset=".55" stop-color="#5b5fc7"/>
+      <stop offset="1" stop-color="#2a9d8c"/>
+    </linearGradient>
+    <linearGradient id="atlas-globe" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#dfe4ff"/>
+    </linearGradient>
+    <linearGradient id="atlas-shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".22"/>
+      <stop offset=".5" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="atlas-front" clipPathUnits="userSpaceOnUse"><rect x="0" y="42" width="64" height="22"/></clipPath>
+  </defs>
+  <!-- fundo -->
+  <rect width="64" height="64" rx="15" fill="url(#atlas-bg)"/>
+  <rect width="64" height="64" rx="15" fill="url(#atlas-shine)"/>
+  <!-- órbita: metade de trás (passa por trás do "A") -->
+  <g transform="rotate(-14 32 42)">
+    <ellipse cx="32" cy="42" rx="16.5" ry="5" fill="none" stroke="#ffffff" stroke-opacity=".45" stroke-width="2.2"/>
+  </g>
+  <!-- o "A" que sustenta o mundo -->
+  <path d="M17.5 51.5 L32 26.5 L46.5 51.5" fill="none" stroke="#ffffff" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- órbita: metade da frente + satélite -->
+  <g transform="rotate(-14 32 42)">
+    <ellipse cx="32" cy="42" rx="16.5" ry="5" fill="none" stroke="#ffffff" stroke-width="2.4" clip-path="url(#atlas-front)"/>
+    <circle cx="48.5" cy="42" r="2.1" fill="#7ff0c9"/>
+  </g>
+  <!-- o globo -->
+  <circle cx="32" cy="16.4" r="7.4" fill="url(#atlas-globe)"/>
+  <ellipse cx="32" cy="16.4" rx="2.9" ry="7.4" fill="none" stroke="#5b5fc7" stroke-opacity=".5" stroke-width="1.25"/>
+  <path d="M24.9 14.2 Q32 17.6 39.1 14.2 M25.4 19.4 Q32 22.2 38.6 19.4" fill="none" stroke="#5b5fc7" stroke-opacity=".38" stroke-width="1.15"/>
+</svg>
