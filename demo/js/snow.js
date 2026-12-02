@@ -218,7 +218,7 @@ const Snow = {
     if (fresh) S.ticket.justCreated = false;
 
     // lateral
-    const tp = S.topic;
+    const tp = S.ticket?.topic || S.topic;
     $('.sn-side', box).innerHTML = r.own ? `
       <div class="sn-card assist">
         <div class="sn-card-h">${ic('sparkle', 15)} Resumo do Now Assist</div>
@@ -230,10 +230,13 @@ const Snow = {
         <div class="sn-person">${avatar(CONFIG.user.initials, { size: 36, presence: 'available', color: '#5b5fc7' })}<div><b>${esc(CONFIG.user.full)}</b><small>${esc(CONFIG.user.dept)}</small><small class="ok">● Disponível no Teams</small></div></div>
         <button class="btn sm full sn-teamschat">${ic('team', 14)} Iniciar chat no Teams</button>
       </div>
-      <div class="sn-card">
+      ${r.kb ? `<div class="sn-card">
         <div class="sn-card-h">${ic('book', 15)} Artigo usado pelo Atlas</div>
         <div class="sn-kb"><small>${r.kb.id}</small><b>${esc(r.kb.title)}</b><span class="sn-kb-res">${ic('x', 12)} Não resolveu neste caso</span></div>
-      </div>
+      </div>` : `<div class="sn-card gap">
+        <div class="sn-card-h">${ic('book', 15)} Lacuna de conhecimento</div>
+        <p>O Atlas não encontrou artigo para este assunto. Ao resolver, registre a solução: o <b>Now Assist</b> gera o rascunho do artigo para revisão e o Atlas passa a orientar esse caso.</p>
+      </div>`}
       ${r.parent ? `<div class="sn-card mi">
         <div class="sn-card-h">${ic('alert', 15)} Incidente principal</div>
         <button class="sn-parent" data-n="${r.parent}"><small>${r.parent} · P1 · Em andamento</small><b>${esc(tp.major.title)}</b><em>${S.majorCount} incidentes vinculados</em></button>
@@ -326,14 +329,14 @@ const Snow = {
   // ---------- ações do técnico ----------
   async suggest() {
     const ta = $('.sn-composer textarea');
-    if (!S.topic) return;
+    if (!S.ticket?.techMsg) return;
     this.composerMode = 'comment';
     $$('.sn-comp-tabs button').forEach(x => x.classList.toggle('on', x.dataset.m === 'comment'));
     $('.sn-composer').classList.remove('is-work');
     $('.sn-suggest').classList.add('is-loading');
     await Integration.call({ from: 'snow', to: 'ai', method: 'POST', path: '/now-assist/generate · resposta ao cliente', status: 200, ms: 420, note: 'Now Assist redigiu a resposta com base no incidente pai' }).catch(() => {});
     $('.sn-suggest').classList.remove('is-loading');
-    await typeInto(ta, tr(S.topic.techMsg), 90);
+    await typeInto(ta, tr(S.ticket.techMsg), 90);
   },
 
   post() {

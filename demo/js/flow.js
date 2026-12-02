@@ -5,7 +5,30 @@
 // entende respostas em português, inglês e espanhol
 const POSITIVE = /(resolv|funcion|deu certo|consegui|conectou|saíram|sairam|tudo certo|melhorou|ficou (bem )?(mais )?r[aá]pid|worked|works|working|solved|fixed|it'?s ok|all good|connected|went out|faster|ya (funciona|está|anda)|se resolvi|conect[oó]|salieron|todo bien|mejor[oó]|m[aá]s r[aá]pid|i'?m in|got in|pude entrar|logr[eé] entrar)/i;
 const NEGATIVE = /(n[aã]o (resolveu|funciona|consigo|deu)|ainda n[aã]o|continua|persiste|not (working|solved|fixed)|doesn'?t|didn'?t|still|can'?t|no (funciona|se resolvi|puedo|anda)|todav[ií]a|sigue|a[uú]n no)/i;
-const SHORT = { outlook: 'Outlook não envia e-mails', computador: 'Notebook muito lento', rede: 'VPN não conecta', acesso: 'Conta bloqueada' };
+const SHORT = {
+  outlook: 'Outlook não envia e-mails', computador: 'Notebook muito lento', rede: 'VPN não conecta', acesso: 'Conta bloqueada',
+  senha: 'Quero trocar a senha', permissao: 'Acesso a uma pasta', impressora: 'Impressora não imprime', reuniao: 'Microfone não funciona', software: 'Instalar um programa',
+};
+// estados em que o Atlas ainda está trabalhando
+const BUSY = ['thinking', 'creating', 'automating'];
+// conversa social (pt · en · es)
+const SMALL = {
+  greet: /^(oi+e?|ol[aá]|opa|e a[ií]|eai|bom dia|boa tarde|boa noite|hello|hi|hey|hola|buen[oa]s?( d[ií]as| tardes| noches)?|salve)[\s!.,?]*(atlas)?[\s!.,?]*$/i,
+  howru: /tudo bem|tudo bom|como vai|como voc[eê] est[aá]|how are you|how'?s it going|qu[eé] tal|c[oó]mo est[aá]s/i,
+  who: /quem (é|e) voc[eê]|o que voc[eê] (faz|sabe|resolve)|como voc[eê] funciona|what can you do|who are you|qui[eé]n eres|qu[eé] puedes hacer|o que (é|e) o atlas/i,
+  help: /^(ajuda|socorro|help|ayuda|menu|op[cç][oõ]es|opciones|options|\?)[\s!.,?]*$/i,
+  human: /humano|atendente|falar com (uma |um )?(pessoa|algu[eé]m|t[eé]cnico|suporte|service desk|help ?desk)|quero um t[eé]cnico|liga(r)? (para|pro) (o )?suporte|talk to (a )?(human|person|agent)|real person|hablar con (una persona|alguien|un t[eé]cnico)/i,
+  thanks: /^(muito )?(obrigad[oa]|valeu|vlw|brigad[oa]|agradecid[oa]|thanks?( a lot)?|thank you|thx|ty|gracias|muchas gracias)[\s!.,?]*(atlas)?[\s!.,?💜❤️🙏]*$/i,
+  bye: /^(tchau|at[eé] (mais|logo|amanh[aã])|falou|bye|goodbye|see you|adi[oó]s|chau|hasta luego)[\s!.,?]*$/i,
+  yes: /^(sim|s|isso|claro|pode|ok|okay|beleza|blz|yes|yep|yeah|sure|s[ií]|vale|dale)[\s!.,?]*$/i,
+  yesish: /^(sim|pode|claro|ok|okay|isso|beleza|yes|sure|s[ií]|dale|vale)\b/i,
+  confused: /n[aã]o entendi|confus|complicad|explica (melhor|de novo)|como assim|didn'?t (get|understand)|no entiendo|no entend[ií]/i,
+  also: /tamb[eé]m|outr[oa] (coisa|problema)|al[eé]m disso|e agora|another|also|tambi[eé]n|otra cosa/i,
+  no: /^(n[aã]o|nao|nope|no|negativo)[\s!.,?]*$/i,
+  ticket: /(abr(e|ir|a)|quero|pode|preciso|criar?|registr).{0,20}(chamado|ticket|incidente|solicita[cç][aã]o)|open (a )?ticket|abrir (un )?ticket|chamado( agora)?$/i,
+  another: /(outr[ao] (d[uú]vida|coisa|problema|assunto)|tenho mais|mais uma|another (question|issue|thing)|otra (duda|cosa|pregunta))/i,
+  fail: /erro|error|falh|fail|n[aã]o deu|n[aã]o rolou|nada|piorou|mesma coisa|igual|sigue igual|same/i,
+};
 
 let INC_SEQ = 10248;
 S.majorCount = 14;
@@ -46,63 +69,387 @@ const Flow = {
             ${ic('chevR', 16, 'topic-go')}
           </button>`; }).join('')}
       </div>
-      <small class="welcome-hint">Escolha um assunto ou conte com suas palavras o que aconteceu.</small>
+      <div class="topic-more"><small>Outros assuntos</small>
+        ${MORE_TOPICS.map(k => `<button class="topic-chip" data-k="${k}">${ic(TOPICS[k].icon, 14)} ${TOPICS[k].label}</button>`).join('')}
+      </div>
+      <small class="welcome-hint">Escolha um assunto ou conte com suas palavras o que aconteceu. Também dá para mandar um print.</small>
     </div>`);
-    $$('.topic', el).forEach(b => b.onclick = () => this.chooseTopic(b.dataset.k));
+    $$('.topic, .topic-chip', el).forEach(b => b.onclick = () => this.chooseTopic(b.dataset.k));
     return el;
   },
 
-  async chooseTopic(k) {
-    if (!['awaitProblem', 'closed'].includes(S.stage)) return;
+  /** o usuário clicou num assunto (no card de boas-vindas ou numa sugestão) */
+  async chooseTopic(k, label) {
+    if (BUSY.includes(S.stage)) return this.busyNote();
     const t = TOPICS[k];
+    this.leaveCurrent();
+    S.stage = 'awaitProblem';
     S.pendingTopic = k;
     Teams.setSuggestions([]);
-    Teams.addUser(t.label);
-    Teams.typing(true); await sleep(800); Teams.typing(false);
-    Teams.addBot(`<p class="msg-p">Certo! Conte com suas palavras o que está acontecendo com <strong>${t.label.toLowerCase()}</strong>. Quanto mais detalhes, melhor.</p>`, { ai: false });
-    Teams.setSuggestions([{ label: SHORT[k], run: () => Teams.typeAndSend(t.prompt) }]);
+    Teams.addUser(label || t.label);
+    await this.say(`Certo! Conte com suas palavras o que está acontecendo com <strong>${esc(t.label.toLowerCase())}</strong>. Quanto mais detalhes, melhor — e, se tiver, mande um print.`);
+    Teams.setSuggestions([{ label: SHORT[k], run: () => Teams.typeAndSend(t.prompt) }, { label: 'Outro assunto', run: () => this.menu('Outro assunto') }]);
+  },
+
+  // ---------------------------------------------------------------- utilidades de conversa
+  async say(html, { ms = 700, ai = false } = {}) {
+    Teams.typing(true); await sleep(ms); Teams.typing(false);
+    return Teams.addBot(`<p class="msg-p">${html}</p>`, { ai });
+  },
+  topicOf(text) { return text ? INTENT_ORDER.find(k => TOPICS[k].match.test(text)) || null : null; },
+  isPositive(text) { return !!text && POSITIVE.test(text) && !NEGATIVE.test(text); },
+  busyNote() {
+    const log = Teams.log('nexo');
+    if ($('.sys-line.busy:last-child', log)) return;
+    log.appendChild(h(`<div class="sys-line busy">${ic('clock', 12)} Um instante: o Atlas está terminando a resposta anterior.</div>`));
+    Teams.scrollBottom();
+  },
+  /** sai do assunto atual sem perder nada (trava o card aberto e avisa sobre o chamado em andamento) */
+  leaveCurrent() {
+    const open = $$('.tm-log[data-conv="nexo"] .ac:not(.is-locked)').filter(c => c.matches('.ac-review, .ac-gap') || c.querySelector('.ac-ask'));
+    open.forEach(c => { this.lock(c, ''); $$('input,select', c).forEach(i => i.disabled = true); });
+    S.nudges = 0;
+    if (S.ticket && !['resolved', 'closed'].includes(S.ticket.stateKey) && S.stage !== 'awaitProblem' && !S.ticketNoteShown) {
+      S.ticketNoteShown = true;
+      Teams.log('nexo').appendChild(h(`<div class="sys-line">${ic('link', 12)} Seu chamado ${S.ticket.number} continua em andamento. Te aviso aqui quando houver novidade.</div>`));
+    }
+  },
+  allSuggestions() {
+    return [...TOPIC_ORDER, ...MORE_TOPICS].map(k => ({ label: TOPICS[k].label, run: () => this.chooseTopic(k) }));
+  },
+  async menu(userText) {
+    if (userText) Teams.addUser(userText);
+    this.leaveCurrent();
+    S.stage = 'awaitProblem';
+    await this.say('Claro! Sobre o que é? Escolha um assunto ou escreva com suas palavras.');
+    Teams.setSuggestions(this.allSuggestions());
   },
 
   // ---------------------------------------------------------------- texto livre do usuário (Atlas)
-  async onUserText(text, img) {
-    Teams.addUser(text, 'nexo', img);
+  async onUserText(text, img, queued) {
+    if (!queued) Teams.addUser(text, 'nexo', img);
+    text = (text || '').trim();
     const st = S.stage;
-    if (st === 'awaitProblem' || st === 'closed') {
-      const k = TOPIC_ORDER.find(k => TOPICS[k].match.test(text)) || (img ? 'outlook' : null) || S.pendingTopic;
-      if (!k) return this.fallback();
-      return this.guidance(TOPICS[k], text, img);
+    // o Atlas ainda está respondendo: guarda a mensagem e responde em seguida
+    if (BUSY.includes(st)) {
+        this.queue = [...(this.queue || []), { text, img }];
+      this.busyNote();
+      if (!this.qTimer) this.qTimer = setInterval(() => {
+        if (!this.queue?.length) { clearInterval(this.qTimer); this.qTimer = null; return; }
+        if (BUSY.includes(S.stage)) return;
+        const next = this.queue.shift();
+        $$('.tm-log[data-conv="nexo"] .sys-line.busy').forEach(e => e.remove());
+        this.onUserText(next.text, next.img, true);
+      }, 400);
+      return;
     }
+    const k = this.topicOf(text);
+    const pos = this.isPositive(text);
+
+    // resposta ao técnico enquanto o usuário já falava de outra coisa
+    if (S.ticket && S.ticketAwaitsUser && !['open', 'inProgress', 'guidance'].includes(st) && (pos || NEGATIVE.test(text)) && (!k || k === S.ticket.topicKey)) {
+      return this.userComment(text, 'nexo');
+    }
+    // pedidos que valem em qualquer momento
+    if (!img && SMALL.another.test(text)) { this.leaveCurrent(); S.stage = 'awaitProblem'; return this.menu(); }
+    if (!img && SMALL.human.test(text)) return this.human();
+
+    // frase que parece complemento do assunto atual ("é no notebook novo", "foi ontem")
+    const detail = /^(é|e|eh|foi|fica|tá|ta|está|esta|era|it'?s|it was|es|fue)(?=\s|$)/i.test(text) && text.split(/\s+/).length <= 7;
+    // complemento de um relato desconhecido ("dá erro quando…", "aparece…", "no sistema X")
+    const gapDetail = detail || /^(dá|da|deu|aparece|apareceu|quando|no|na|nele|nela|ele|ela|it|when|cuando|sale|usando|tentei|tento)(?=\s|$)/i.test(text);
+    const words = text.split(/\s+/).filter(Boolean).length;
     if (st === 'guidance') {
-      if (POSITIVE.test(text) && !NEGATIVE.test(text)) return this.resolved(false);
-      return this.notResolved(false);
+      if (img) return this.switchTopic(text, img, k);
+      if (k && k !== S.topic?.key && !pos) return detail ? this.confirmSwitch(text, k) : this.switchTopic(text, img, k);
+      if (pos) return this.resolved(false);
+      if (SMALL.confused.test(text)) return this.simplify();
+      if (k && k === S.topic?.key) return this.notResolved(false);
+      if (NEGATIVE.test(text) || SMALL.fail.test(text) || SMALL.ticket.test(text) || SMALL.no.test(text)) return this.notResolved(false);
+      if (SMALL.thanks.test(text)) { await this.say('De nada! 😊 Conseguiu resolver com esses passos?'); return this.askResolved(); }
+      if (words >= 3 && !/\?\s*$/.test(text)) return detail ? this.sameOrNew(text) : this.switchTopic(text, null, null);
+      return this.guidanceNudge(text);
     }
     if (st === 'review') {
-      if (/abr|confirm|sim|pode|open|yes|go ahead|s[ií]\b|adelante|puedes/i.test(text)) return $('.ac-review:not(.is-locked) [data-a="ok"]')?.click();
+      if (SMALL.yesish.test(text) || /^(abr|confirm|pode abrir|open|go ahead|adelante|puedes)/i.test(text)) return $('.ac-review:not(.is-locked) [data-a="ok"]')?.click();
+      if (SMALL.no.test(text) || /^(cancel|volta|espera|wait|later|depois|agora n[aã]o)/i.test(text)) return $('.ac-review:not(.is-locked) [data-a="back"]')?.click();
+      if (img || (k && k !== S.topic?.key && !detail)) return this.switchTopic(text, img, k);
+      return this.addDetail(text, img);
     }
-    if (['open', 'inProgress'].includes(st) && S.ticket) return this.userComment(text, 'nexo');
+    if (st === 'unknown') {
+      if (img || (k && !pos)) return this.switchTopic(text, img, k);
+      if (SMALL.ticket.test(text) || SMALL.yesish.test(text)) return $('.ac-gap:not(.is-locked) [data-a="ticket"]')?.click();
+      if (SMALL.no.test(text) || SMALL.thanks.test(text) || SMALL.bye.test(text)) { this.leaveCurrent(); S.stage = 'awaitProblem'; return this.smallTalk(text) || this.say('Tudo bem! Se mudar de ideia, é só me chamar. 💜'); }
+      if (!gapDetail && words >= 3) return this.switchTopic(text, null, null);
+      return this.addGapDetail(text);
+    }
+    if (st === 'clarify') {
+      if (k) { this.leaveCurrent(); S.stage = 'awaitProblem'; return this.newProblem(text, img, k); }
+    }
+    if (['open', 'inProgress'].includes(st) && S.ticket) {
+      if (img || (k && k !== S.ticket.topicKey && !pos)) return this.switchTopic(text, img, k);
+      if (!S.ticketAwaitsUser && this.smallTalk(text, true)) return;
+      return this.userComment(text, 'nexo');
+    }
     if (st === 'resolved') {
+      if (img || (k && k !== S.topic?.key && !pos)) return this.switchTopic(text, img, k);
       if (NEGATIVE.test(text)) return this.reopen();
-      Teams.typing(true); await sleep(700); Teams.typing(false);
-      Teams.addBot(`<p class="msg-p">Anotado! Se puder, avalie o atendimento no card acima — leva 2 segundos 🙂</p>`, { ai: false });
+      if (this.smallTalk(text, true)) return;
+      if (pos || text.split(/\s+/).length < 2) return this.say('Anotado! Se puder, avalie o atendimento no card acima — leva 2 segundos 🙂');
+      this.leaveCurrent();
+      return this.newProblem(text, null, k);
     }
+    return this.newProblem(text, img, k);
   },
 
-  async fallback() {
-    Teams.typing(true); await sleep(900); Teams.typing(false);
-    Teams.addBot(`<p class="msg-p">Ainda estou aprendendo esse assunto. Por enquanto, consigo ajudar com <strong>e-mail</strong>, <strong>computador</strong>, <strong>rede/VPN</strong> e <strong>acessos</strong>. Sobre qual deles é sua dúvida?</p>`, { ai: false });
-    Teams.setSuggestions(TOPIC_ORDER.map(k => ({ label: TOPICS[k].label, run: () => this.chooseTopic(k) })));
+  /** primeiro contato com um problema (ou conversa) */
+  async newProblem(text, img, k) {
+    S.stage = 'awaitProblem';
+    Teams.setSuggestions([]);
+    if (img?.sample) return this.guidance(TOPICS.outlook, text, img);
+    if (img) return this.readImage(text, img, k);
+    if (!k && this.smallTalk(text)) return;
+    if (!k && SMALL.ticket.test(text)) return this.unknown(text, null, { direct: true });
+    // complementa um relato anterior que o Atlas não reconheceu
+    if (!k && S.gapPrev) { const prev = S.gapPrev; S.gapPrev = null; return this.unknown(`${prev} · ${text}`, S.gapImg, {}); }
+    if (!k) {
+      const c = CLARIFY.find(c => c.re.test(text));
+      if (c) return this.clarify(c);
+    }
+    k = k || S.pendingTopic;
+    if (k) return this.guidance(TOPICS[k], text, null);
+    return this.unknown(text, null, {});
+  },
+
+  /** respostas sociais; devolve true se respondeu */
+  smallTalk(text, quiet) {
+    if (!text) return false;
+    const first = esc(CONFIG.user.first);
+    const go = (html, sugs) => { this.say(html).then(() => { if (sugs) Teams.setSuggestions(sugs); }); return true; };
+    const tops = () => [...TOPIC_ORDER.slice(0, 2), 'senha', 'impressora'].map(k => ({ label: SHORT[k], run: () => Teams.typeAndSend(TOPICS[k].prompt) }));
+    if (SMALL.greet.test(text)) return go(`Oi, ${first}! 👋 Tudo bem? Me conta o que está acontecendo — pode escrever do seu jeito ou mandar um print.`, quiet ? null : tops());
+    if (SMALL.howru.test(text)) return go('Tudo ótimo por aqui, pronto para ajudar! 😄 E com você, algum problema de TI para resolver?', quiet ? null : tops());
+    if (SMALL.who.test(text)) return go('Sou o <strong>Atlas</strong>, o assistente de TI da empresa aqui no Teams. Eu <strong>oriento</strong> com a base oficial do ServiceNow, <strong>resolvo sozinho</strong> algumas coisas (como desbloquear conta e trocar senha) e, quando não dá, <strong>abro o chamado</strong> já preenchido. E se eu não souber, peço ajuda ao Help Desk e aprendo com eles.', quiet ? null : this.allSuggestions().slice(0, 5));
+    if (SMALL.help.test(text)) return go('Posso ajudar com estes assuntos — ou escreva com suas palavras:', this.allSuggestions());
+    if (SMALL.thanks.test(text)) return go(`De nada, ${first}! 💜 Precisando, é só chamar.`, quiet ? null : [{ label: 'Tenho outra dúvida', run: () => this.another() }]);
+    if (SMALL.bye.test(text)) return go(`Até mais, ${first}! Bom trabalho 👋`);
+    if (SMALL.yes.test(text) && !quiet) return go('Combinado! Me conta qual é o problema que eu já começo a procurar.', tops());
+    if (SMALL.no.test(text) && !quiet) return go('Tudo bem! Se precisar de algo, estou por aqui. 🙂');
+    return false;
+  },
+
+  async clarify(c) {
+    S.stage = 'clarify';
+    await this.say(esc(c.q));
+    Teams.setSuggestions(c.opts.map(([label, k]) => ({ label, run: () => { Teams.addUser(label); S.stage = 'awaitProblem'; this.guidance(TOPICS[k], label, null); } })));
+  },
+
+  async askResolved() {
+    Teams.setSuggestions([
+      { label: 'Resolveu!', run: () => { Teams.addUser('Resolveu!'); this.resolved(false); } },
+      { label: 'Ainda não resolveu', run: () => { Teams.addUser(S.topic.followup || 'Ainda não resolveu.'); this.notResolved(false); } },
+    ]);
+  },
+
+  /** durante a orientação: responde sem cair em loop (na 2ª vez oferece o chamado) */
+  async guidanceNudge(text) {
+    S.nudges = (S.nudges || 0) + 1;
+    if (S.nudges >= 2) {
+      await this.say('Entendi. Para não te fazer perder tempo, vou preparar o chamado com tudo o que conversamos — você só confere.');
+      return this.notResolved(false);
+    }
+    const q = /\?\s*$/.test(text) || /^(como|onde|qual|o que|por ?que|how|where|what|why|c[oó]mo|d[oó]nde|qu[eé])\b/i.test(text);
+    await this.say(q
+      ? 'Boa pergunta! O passo a passo completo está no artigo da base — toque em <strong>[1]</strong> nas fontes acima para abrir. Depois me diga: resolveu?'
+      : 'Anotei. Conseguiu seguir os passos acima? Se resolveu, me avise; se apareceu algum erro, me conte o que apareceu na tela.');
+    Teams.setSuggestions([
+      { label: 'Resolveu!', run: () => { Teams.addUser('Resolveu!'); this.resolved(false); } },
+      { label: 'Ainda não resolveu', run: () => { Teams.addUser(S.topic.followup || 'Ainda não resolveu.'); this.notResolved(false); } },
+      { label: 'Outro assunto', run: () => this.menu('Outro assunto') },
+    ]);
+  },
+
+  /** outro assunto apareceu no meio da orientação: confirma antes de mudar */
+  async confirmSwitch(text, k) {
+    const t = TOPICS[k];
+    await this.say(`Isso parece ser sobre <strong>${esc(t.label.toLowerCase())}</strong>. Quer que eu mude de assunto? O que já fizemos sobre <strong>${esc(S.topic.label.toLowerCase())}</strong> fica guardado aqui.`, { ms: 500 });
+    Teams.setSuggestions([
+      { label: `Sim, falar de ${t.label.toLowerCase()}`, run: () => { Teams.addUser(`Sim, vamos falar de ${t.label.toLowerCase()}.`); this.switchTopic(text, null, k); } },
+      { label: 'Não, continuar', run: async () => { Teams.addUser('Não, vamos continuar.'); await this.say('Combinado! Conseguiu seguir os passos acima?'); this.askResolved(); } },
+    ]);
+  },
+
+  /** frase longa sem assunto reconhecido no meio da orientação */
+  async sameOrNew(text) {
+    await this.say('Entendi. Isso é sobre o <strong>mesmo problema</strong> ou é <strong>outro assunto</strong>?', { ms: 500 });
+    Teams.setSuggestions([
+      { label: 'Mesmo problema, não resolveu', run: () => { Teams.addUser('É o mesmo problema, ainda não resolveu.'); S.topic.ticket = { ...S.topic.ticket, tried: [...S.topic.ticket.tried, `Detalhe do usuário: ${text}`] }; this.notResolved(false); } },
+      { label: 'É outro assunto', run: () => { Teams.addUser('É outro assunto.'); this.leaveCurrent(); S.stage = 'awaitProblem'; this.newProblem(text, null, null); } },
+    ]);
+  },
+
+  /** o usuário não entendeu: explica de um jeito mais simples */
+  async simplify() {
+    const t = S.topic, s = t.steps[0];
+    await this.say(`Sem problema, vou simplificar 🙂 Comece só por isto: <strong>${esc(s.t)}</strong> — ${md(s.d)}${t.action ? ` Se preferir, eu faço com você: toque em <strong>${esc(t.action.label)}</strong>.` : ' Se não der certo, eu abro o chamado para você.'}`, { ms: 600 });
+    Teams.setSuggestions([
+      ...(t.action ? [{ label: t.action.label, run: () => $$('.tm-log[data-conv="nexo"] [data-a="act"]:not([disabled])').pop()?.click() }] : []),
+      { label: 'Resolveu!', run: () => { Teams.addUser('Resolveu!'); this.resolved(false); } },
+      { label: 'Abrir chamado', run: () => { Teams.addUser('Prefiro abrir um chamado.'); this.notResolved(false); } },
+    ]);
+  },
+
+  async switchTopic(text, img, k) {
+    this.leaveCurrent();
+    S.stage = 'awaitProblem';
+    const prev = S.topic && !S.topic.gap ? S.topic.label.toLowerCase() : null;
+    if (k && !img) await this.say(`Beleza, vamos para <strong>${esc(TOPICS[k].label.toLowerCase())}</strong>.${prev ? ` O que vimos sobre ${esc(prev)} fica guardado aqui em cima.` : ''}`, { ms: 450 });
+    return this.newProblem(text, img, k);
+  },
+
+  /** pedido para falar com uma pessoa */
+  async human() {
+    this.leaveCurrent();
+    S.stage = 'awaitProblem';
+    await this.say(`Claro, ${esc(CONFIG.user.first)}! Posso <strong>abrir um chamado</strong> agora para o Help Desk, já com o que conversamos — um analista fala com você aqui mesmo no Teams. Ou, se for urgente, você pode ligar para o Service Desk no ramal <strong>4000</strong>.`);
+    Teams.setSuggestions([
+      { label: 'Abrir chamado', run: () => { Teams.addUser('Pode abrir um chamado.'); this.unknown('Usuário pediu atendimento humano', null, { direct: true }); } },
+      { label: 'Ligar para o Service Desk', run: () => Apps.call('4000') },
+      { label: 'Tentar com o Atlas', run: () => this.menu('Quero tentar com você primeiro') },
+    ]);
+  },
+
+  /** detalhe extra enquanto o chamado está em revisão: entra no próprio card */
+  async addDetail(text, img) {
+    const card = $('.ac-review:not(.is-locked)');
+    if (card && text) {
+      $('.ac-tried ul', card)?.insertAdjacentHTML('beforeend', `<li class="is-new">${ic('plus', 13)} ${esc(text)}</li>`);
+      S.topic.ticket = { ...S.topic.ticket, tried: [...S.topic.ticket.tried, `Detalhe do usuário: ${text}`] };
+    }
+    await this.say('Anotei e incluí no chamado. 👍 Quando estiver tudo certo, toque em <strong>Confirmar e abrir chamado</strong>.', { ms: 500 });
+  },
+
+  // ---------------------------------------------------------------- imagem enviada pelo usuário (não é o print de exemplo)
+  async readImage(text, img, k) {
+    S.stage = 'thinking';
+    Teams.setSuggestions([]);
+    await Integration.call({ from: 'teams', to: 'nexo', method: 'POST', path: '/api/messages', status: 200, ms: 70,
+      note: `Mensagem de **${CONFIG.user.full}** + imagem anexada · identidade verificada pelo Entra ID`,
+      body: { type: 'message', channelId: 'msteams', text, attachments: [{ contentType: 'image/png', name: img.name }] } });
+    const th = Teams.thinking(['Lendo a imagem que você enviou…', 'Procurando códigos de erro e o aplicativo…', 'Comparando com a base de conhecimento do **ServiceNow**…']);
+    th.active(0);
+    await Integration.call({ from: 'nexo', to: 'ai', method: 'POST', path: '/v1/vision/analyze', status: 200, ms: 760,
+      note: 'Imagem analisada · **nenhum código de erro conhecido** encontrado', body: { error_code: null, known_app: null, confidence: 0.38 } });
+    th.done(0, 'Li a imagem');
+    th.active(1); await sleep(500);
+    th.done(1, 'Não reconheci nenhum código de erro conhecido');
+    th.active(2);
+    await Integration.call({ from: 'nexo', to: 'snow', method: 'GET', path: '/api/now/v1/search?sources=knowledge&image_ocr=true', status: 200, ms: 420,
+      note: k ? `Assunto pelo texto: **${TOPICS[k].label}**` : '**0 artigos** parecidos com a imagem', body: { results: [] } });
+    th.done(2, k ? `Pelo que você escreveu, o assunto é **${TOPICS[k].label}**` : 'Nenhum artigo parecido na base');
+    await sleep(300);
+    th.collapse(k ? `Leu a imagem · assunto identificado pelo texto` : 'Leu a imagem · assunto ainda desconhecido');
+    if (k) {
+      await this.say(`Recebi sua imagem, mas ainda não reconheço o erro que aparece nela. Pelo que você escreveu, parece ser <strong>${esc(TOPICS[k].label.toLowerCase())}</strong> — vou te orientar e guardo a imagem para anexar ao chamado, se precisar.`, { ai: true });
+      return this.guidance(TOPICS[k], text, img, { skipMsg: true });
+    }
+    return this.unknown(text, img, { fromImage: true });
+  },
+
+  // ---------------------------------------------------------------- assunto que o Atlas ainda não conhece
+  gapTopic(text, img) {
+    const clean = (text || '').replace(/\s+/g, ' ').trim();
+    const short = clean ? clean.slice(0, 80) : 'Erro desconhecido enviado por imagem';
+    return {
+      key: 'novo', label: 'Novo assunto', icon: 'sparkle', gap: true,
+      prompt: clean || 'Enviou um print de um erro que o Atlas ainda não conhece.',
+      followup: 'Ainda não resolveu.', search: clean || 'imagem', kbs: [],
+      ticket: {
+        short: clean ? `Novo assunto: ${short}` : short, category: 'Dúvida / Outros', sub: 'Assunto sem artigo na base',
+        ci: 'A identificar', group: 'Service Desk N1', impact: 'Só eu', urgency: 'Média', priority: 3,
+        tried: ['Atlas pesquisou a base: nenhum artigo encontrado', ...(img ? ['Imagem do problema enviada no chat'] : [])],
+      },
+      major: null,
+      techMsg: `Oi, ${CONFIG.user.first}! Esse caso ainda não estava na nossa base. Já li a conversa${img ? ' e vi a imagem' : ''} — fiz um ajuste remoto aqui. Pode testar e me dizer se resolveu?`,
+      userReply: 'Testei agora e funcionou, obrigado!',
+      closeNotes: 'Caso novo, sem artigo na base. Service Desk diagnosticou e resolveu; solução registrada no rascunho KB0012904 para revisão. Depois de publicado, o Atlas passa a orientar este assunto sozinho.',
+    };
+  },
+
+  async unknown(text, img, { fromImage, direct } = {}) {
+    S.stage = 'thinking';
+    S.topic = this.gapTopic(text, img);
+    S.image = img || null;
+    S.pendingTopic = null;
+    this.sessionStart = Date.now();
+    if (!fromImage && !direct) {
+      const th = Teams.thinking(['Entendendo sua mensagem…', 'Buscando na base de conhecimento do **ServiceNow**…']);
+      th.active(0);
+      await Integration.call({ from: 'nexo', to: 'ai', method: 'POST', path: '/v1/intent/classify', status: 200, ms: 320,
+        note: 'Intenção **não reconhecida** · confiança 0,31', body: { intent: null, confidence: 0.31, pii_masked: true } });
+      th.done(0, 'Não reconheci esse assunto'); th.active(1);
+      await Integration.call({ from: 'nexo', to: 'snow', method: 'GET', path: `/api/now/v1/search?q=${encodeURIComponent((text || '').slice(0, 40))}&sources=knowledge`, status: 200, ms: 380,
+        note: '**0 artigos** relevantes · lacuna de conhecimento', body: { results: [] } });
+      th.done(1, 'Nenhum artigo na base sobre isso');
+      await sleep(250);
+      th.collapse('Pesquisou na base ServiceNow · nenhum artigo encontrado');
+    }
+    if (direct) { S.stage = 'guidance'; return this.notResolved(false); }
+    Teams.typing(true); await sleep(600); Teams.typing(false);
+    const card = h(`<div class="ac ac-gap">
+      ${img ? `<button class="gap-img" type="button" title="Ampliar"><img src="${img.src}" alt="Imagem enviada"></button>` : ''}
+      <div class="gap-head"><span class="gap-ic">${ic('book', 18)}</span><div><small>Assunto novo para mim</small><h3 class="ac-title">Ainda não sei resolver isso — mas quero aprender.</h3></div></div>
+      <p class="gap-p">Procurei nos <strong>1.240 artigos</strong> da base do ServiceNow e não encontrei nada parecido${img ? ' com a imagem que você enviou' : ''}. Posso abrir um chamado para o <strong>Help Desk</strong> com ${img ? 'a imagem e ' : ''}tudo o que conversamos. Quando eles resolverem, a solução vira um artigo — e da próxima vez eu resolvo sozinho.</p>
+      <ol class="gap-learn">
+        <li><span>1</span>O Help Desk resolve com você</li>
+        <li><span>2</span>A solução vira artigo na base</li>
+        <li><span>3</span>O Atlas aprende para todo mundo</li>
+      </ol>
+      <div class="ac-actions">
+        <button class="btn" data-a="more">Vou explicar melhor</button>
+        <button class="btn primary" data-a="ticket">${ic('headset', 15)} Abrir chamado para o Help Desk</button>
+      </div>
+    </div>`);
+    $('.gap-img', card)?.addEventListener('click', () => lightbox(img.src));
+    $('[data-a="more"]', card).onclick = async () => {
+      if (S.stage !== 'unknown') return;
+      this.lock(card, 'more');
+      Teams.addUser('Vou explicar melhor.');
+      S.gapPrev = text; S.gapImg = img; S.stage = 'awaitProblem';
+      await this.say('Claro! Me conte: <strong>qual sistema</strong> você estava usando, <strong>o que tentou fazer</strong> e <strong>o que apareceu na tela</strong>.');
+    };
+    $('[data-a="ticket"]', card).onclick = () => {
+      if (S.stage !== 'unknown') return;
+      this.lock(card, 'ticket');
+      Teams.addUser('Pode abrir um chamado para o Help Desk.');
+      S.stage = 'guidance';
+      this.notResolved(false);
+    };
+    Teams.addBot(card, { ai: false });
+    S.stage = 'unknown';
+    Teams.setSuggestions([
+      { label: 'Abrir chamado', run: () => $('[data-a="ticket"]', card).click() },
+      ...[...MORE_TOPICS.slice(0, 2), ...TOPIC_ORDER.slice(0, 2)].map(k => ({ label: `É sobre ${TOPICS[k].label.toLowerCase()}`, run: () => this.chooseTopic(k) })),
+    ]);
+  },
+
+  async addGapDetail(text) {
+    S.topic.ticket.tried.push(`Detalhe do usuário: ${text}`);
+    S.topic.prompt = `${S.topic.prompt} · ${text}`;
+    await this.say('Anotei esse detalhe — ele vai junto no chamado e ajuda o Help Desk (e eu) a aprender. Quer que eu abra agora?', { ms: 500 });
+    Teams.setSuggestions([{ label: 'Abrir chamado', run: () => $('.ac-gap:not(.is-locked) [data-a="ticket"]')?.click() }, { label: 'Outro assunto', run: () => this.menu('Outro assunto') }]);
   },
 
   // ---------------------------------------------------------------- orientação (RAG na base ServiceNow)
-  async guidance(topic, text, img) {
-    S.stage = 'thinking'; S.topic = topic; S.pendingTopic = null;
-    S.image = img && topic.vision ? img : null;
-    const vis = S.image ? topic.vision : null;
+  async guidance(topic, text, img, opts = {}) {
+    S.stage = 'thinking'; S.topic = topic; S.pendingTopic = null; S.nudges = 0; S.gapPrev = null;
+    S.image = img || null;
+    const vis = img?.sample && topic.vision ? topic.vision : null;
     this.sessionStart = Date.now();
     Teams.setSuggestions([]);
     fire('session', topic);
 
-    await Integration.call({ from: 'teams', to: 'nexo', method: 'POST', path: '/api/messages', status: 200, ms: 70,
+    if (!opts.skipMsg) await Integration.call({ from: 'teams', to: 'nexo', method: 'POST', path: '/api/messages', status: 200, ms: 70,
       note: `Mensagem de **${CONFIG.user.full}**${img ? ' + imagem anexada' : ''} · identidade verificada pelo Entra ID`,
       body: { type: 'message', channelId: 'msteams', from: { name: CONFIG.user.full, aadObjectId: '7f3c…e21a' }, text, attachments: img ? [{ contentType: 'image/png', name: img.name }] : [] } });
 
@@ -155,6 +502,12 @@ const Flow = {
     $('.ac-ask', card).classList.add('is-shown');
     Teams.scrollBottom();
     S.stage = 'guidance';
+    if (!S.auto) Teams.setSuggestions([
+      ...(topic.action ? [{ label: topic.action.label, run: () => $('[data-a="act"]', card)?.click() }] : []),
+      { label: 'Resolveu!', run: () => $('[data-a="yes"]', card)?.click() },
+      { label: 'Ainda não resolveu', run: () => $('[data-a="no"]', card)?.click() },
+      { label: 'Outro assunto', run: () => this.menu('Outro assunto') },
+    ]);
   },
 
   guidanceCard(topic, vis) {
@@ -209,7 +562,7 @@ const Flow = {
     });
     $$('.ac-src', el).forEach(b => b.onclick = () => kbModal(topic.kbs[b.dataset.i], topic));
     $('.vis-img', el)?.addEventListener('click', () => lightbox(S.image.src));
-    $('[data-a="act"]', el)?.addEventListener('click', () => { if (S.stage !== 'guidance') return; this.lock(el, 'act'); $('[data-a="act"]', el).disabled = true; this.unlock(); });
+    $('[data-a="act"]', el)?.addEventListener('click', () => { if (S.stage !== 'guidance' || S.topic !== topic) return; this.lock(el, 'act'); $('[data-a="act"]', el).disabled = true; this.runAction(); });
     $('[data-a="yes"]', el).onclick = () => { this.lock(el, 'yes'); this.resolved(true); };
     $('[data-a="no"]', el).onclick = () => { this.lock(el, 'no'); this.notResolved(true); };
     return el;
@@ -236,7 +589,7 @@ const Flow = {
       <p>Que bom que funcionou. Registrei que a orientação resolveu — isso ajuda o Atlas a sugerir o mesmo para outras pessoas. <strong>Nenhum chamado foi aberto.</strong></p>
       <div class="done-stats">
         <span>${ic('clock', 14)} Resolvido em ${Math.floor(secs / 60)}min ${String(secs % 60).padStart(2, '0')}s</span>
-        <span>${ic('book', 14)} ${topic.kbs[0].id} marcado como útil</span>
+        ${topic.kbs[0] ? `<span>${ic('book', 14)} ${topic.kbs[0].id} marcado como útil</span>` : ''}
       </div>
       ${this.csatBlock()}
     </div>`);
@@ -244,20 +597,119 @@ const Flow = {
     this.bindCsat(card, null);
     S.deflected++;
     fire('deflected', topic);
-    Integration.call({ from: 'nexo', to: 'snow', method: 'PATCH', path: '/api/now/table/interaction/IMS0004821', status: 200, ms: 150, note: 'Interação encerrada · **resolvida por autoatendimento**', body: { state: 'closed_complete', u_deflected: true, u_kb_used: topic.kbs[0].id } });
-    Integration.call({ from: 'nexo', to: 'snow', method: 'POST', path: `/api/sn_km_api/knowledge/articles/${topic.kbs[0].id}/feedback`, status: 201, ms: 130, note: `Artigo ${topic.kbs[0].id} avaliado como **útil**` });
+    if (topic.kbs[0]) {
+      Integration.call({ from: 'nexo', to: 'snow', method: 'PATCH', path: '/api/now/table/interaction/IMS0004821', status: 200, ms: 150, note: 'Interação encerrada · **resolvida por autoatendimento**', body: { state: 'closed_complete', u_deflected: true, u_kb_used: topic.kbs[0].id } });
+      Integration.call({ from: 'nexo', to: 'snow', method: 'POST', path: `/api/sn_km_api/knowledge/articles/${topic.kbs[0].id}/feedback`, status: 201, ms: 130, note: `Artigo ${topic.kbs[0].id} avaliado como **útil**` });
+    }
     Teams.setSuggestions([{ label: 'Tenho outra dúvida', run: () => this.another() }]);
   },
 
   async another() {
-    Teams.addUser('Tenho outra dúvida');
-    Teams.typing(true); await sleep(600); Teams.typing(false);
-    Teams.addBot(`<p class="msg-p">Claro! Sobre o que é?</p>`, { ai: false });
-    S.stage = 'awaitProblem';
-    Teams.setSuggestions(TOPIC_ORDER.filter(k => k !== S.topic?.key).map(k => ({ label: TOPICS[k].label, run: () => this.chooseTopic(k) })));
+    return this.menu('Tenho outra dúvida');
   },
 
-  // ---------------------------------------------------------------- resolução automática (desbloqueio de conta)
+  // ---------------------------------------------------------------- automações (desbloqueio de conta · troca de senha)
+  runAction() {
+    const kind = S.topic?.action?.kind;
+    if (kind === 'reset') return this.reset();
+    return this.unlock();
+  },
+
+  /** MFA com number matching (usado pelas automações) */
+  async mfa() {
+    const num = String(10 + Math.floor(Math.random() * 89));
+    const card = h(`<div class="ac ac-mfa">
+      <div class="mfa-main">
+        <div class="mfa-head">${ic('shield', 18)}<b>Confirme que é você</b></div>
+        <p>Enviei uma notificação para o <strong>Microsoft Authenticator</strong> no seu celular. Toque no número abaixo para aprovar:</p>
+        <div class="mfa-num">${num}</div>
+        <div class="mfa-wait"><i class="spin"></i><span>Aguardando aprovação no celular…</span></div>
+      </div>
+      <div class="phone">
+        <div class="phone-notch"></div>
+        <div class="phone-time">${clock()}</div>
+        <div class="phone-push">
+          <div class="pp-app">${ic('shield', 12)} Authenticator · agora</div>
+          <b>Aprovar entrada?</b>
+          <small>${esc(CONFIG.company)} · ${esc(CONFIG.user.full)}</small>
+          <div class="pp-nums">${[String(10 + Math.floor(Math.random() * 89)), num, String(10 + Math.floor(Math.random() * 89))].sort(() => Math.random() - .5).map(n => `<span class="${n === num ? 'ok' : ''}">${n}</span>`).join('')}</div>
+        </div>
+      </div>
+    </div>`);
+    Teams.addBot(card, { ai: false });
+    await Integration.call({ from: 'nexo', to: 'entra', method: 'POST', path: '/v1.0/users/{id}/authentication/push · number matching', status: 202, ms: 320,
+      note: 'Notificação de MFA enviada ao **Microsoft Authenticator**', body: { method: 'microsoftAuthenticator', numberMatch: num } });
+    await sleep(500);
+    card.classList.add('is-push');
+    Sound.play('tap');
+    await sleep(2200);
+    $('.pp-nums .ok', card).classList.add('is-tap');
+    Sound.play('tap');
+    await sleep(600);
+    card.classList.add('is-ok');
+    $('.mfa-wait', card).innerHTML = `${ic('check', 16)}<span>Identidade confirmada</span>`;
+    await Integration.event({ from: 'entra', to: 'nexo', path: 'MFA aprovado · number matching', note: 'Identidade confirmada com **2º fator**' });
+  },
+
+  /** troca de senha guiada: MFA → página segura da Microsoft → sessões antigas encerradas */
+  async reset() {
+    if (S.stage !== 'guidance') return;
+    S.stage = 'automating';
+    const t0 = Date.now();
+    Teams.addUser('Trocar senha agora');
+    Teams.typing(true); await sleep(600); Teams.typing(false);
+    await this.mfa();
+    await sleep(400);
+    await this.say('Pronto! Abri a <strong>página segura de troca de senha</strong> da sua conta corporativa. Defina a nova senha lá — ela não passa pelo chat. 🔒', { ms: 500 });
+    const ok = await passwordModal();
+    if (!ok) {
+      S.stage = 'guidance';
+      await this.say('Sem problema, não alterei nada. Quando quiser, toque em <strong>Trocar senha agora</strong> de novo ou siga os passos acima.');
+      Teams.setSuggestions([{ label: 'Trocar senha agora', run: () => { S.stage = 'guidance'; this.reset(); } }, { label: 'Outro assunto', run: () => this.menu('Outro assunto') }]);
+      return;
+    }
+    const number = `INC00${INC_SEQ++}`;
+    const prog = h(`<div class="ac ac-prog">
+      <div class="prog-h"><span class="snow-mark">now</span><b>Finalizando a troca de senha</b></div>
+      <ol>
+        <li data-s="0" class="is-active"><i class="spin"></i>Senha atualizada no Entra ID</li>
+        <li data-s="1"><i></i>Encerrando sessões com a senha antiga</li>
+        <li data-s="2"><i></i>Registrando o atendimento</li>
+      </ol>
+    </div>`);
+    Teams.addBot(prog, { ai: false });
+    const step = (i, done) => { const li = $(`[data-s="${i}"]`, prog); li.classList.toggle('is-done', done); li.classList.toggle('is-active', !done); $('i', li).outerHTML = done ? ic('check', 14) : '<i class="spin"></i>'; };
+    await Integration.event({ from: 'entra', to: 'nexo', path: 'passwordChanged · SSPR', note: 'Senha alterada pelo usuário na página segura (a senha não passa pelo Atlas)' });
+    step(0, true); step(1, false);
+    await Integration.call({ from: 'snow', to: 'entra', method: 'POST', path: '/v1.0/users/{id}/revokeSignInSessions', status: 200, ms: 320, note: 'Sessões antigas encerradas em **3 dispositivos**' });
+    step(1, true); step(2, false);
+    await Integration.call({ from: 'nexo', to: 'snow', method: 'POST', path: '/api/now/table/incident', status: 201, ms: 260,
+      note: `**${number}** registrado e resolvido automaticamente (para métricas)`, body: { short_description: 'Troca de senha guiada pelo Atlas', state: 'Resolvido', close_code: 'Resolvido por automação', contact_type: 'Microsoft Teams (Atlas)' } });
+    step(2, true);
+    await sleep(400);
+    prog.closest('.msg').remove();
+    const secs = Math.max(20, Math.round((Date.now() - t0) / 1000 * CONFIG.speed));
+    const card = h(`<div class="ac ac-done">
+      <div class="done-burst">${ic('key', 24)}</div>
+      <h3>Senha trocada, ${esc(CONFIG.user.first)}!</h3>
+      <p>Sua nova senha já vale em todos os sistemas. Desconectei os aparelhos que ainda usavam a senha antiga, para sua conta não bloquear.</p>
+      <div class="done-tip">${ic('smartphone', 15)} <span>Lembre de atualizar a senha no app de e-mail do celular.</span></div>
+      <div class="done-stats">
+        <span>${ic('clock', 14)} Resolvido em ${secs} segundos</span>
+        <span>${ic('zap', 14)} Sem chamado</span>
+        <span>${ic('layers', 14)} ${number} registrado</span>
+      </div>
+      ${this.csatBlock()}
+    </div>`);
+    Teams.addBot(card, { ai: false });
+    Sound.play('success');
+    this.bindCsat(card, null);
+    S.deflected++;
+    fire('automated', { topic: S.topic, number, secs });
+    S.stage = 'closed';
+    Teams.setSuggestions([{ label: 'Tenho outra dúvida', run: () => this.another() }]);
+  },
+
   async unlock() {
     if (S.stage !== 'guidance') return;
     S.stage = 'automating';
@@ -401,8 +853,9 @@ const Flow = {
           <div class="stack">${others.map(i => avatar(i, { size: 22 })).join('')}<span>+${S.majorCount - others.length}</span></div>
         </div>
       </div>` : ''}
+      ${topic.gap ? `<div class="ac-gapnote">${ic('book', 16)}<div><b>Assunto novo para o Atlas</b><p>Vai para o Help Desk com tudo o que conversamos. A solução vira artigo na base e eu aprendo a resolver isso.</p></div></div>` : ''}
       <h3 class="ac-title">Vamos abrir seu chamado.</h3>
-      <p class="ac-sub">Já preenchi tudo com base na conversa. Confira e ajuste se precisar:</p>
+      <p class="ac-sub">Já preenchi tudo com base na conversa. Confira e ajuste se precisar — se quiser acrescentar algo, é só escrever aqui no chat.</p>
       <label class="ac-field"><span>Assunto</span><input name="short" value="${esc(tk.short)}"></label>
       <div class="ac-row2">
         <label class="ac-field"><span>Categoria</span><select name="category"><option>${esc(tk.category)}</option><option>Software</option><option>Hardware</option><option>Rede</option><option>Acessos</option></select></label>
@@ -418,7 +871,7 @@ const Flow = {
         <span class="ac-conf">91%</span>
       </div>
       <div class="ac-tried"><span>Tentativas já registradas</span>
-        <ul>${[...tk.tried, ...(S.image && topic.vision ? [`Print do erro (${topic.vision.code})`] : [])].map(x => `<li>${ic('check', 13)} ${esc(x)}</li>`).join('')}</ul>
+        <ul>${[...tk.tried, ...(S.image?.sample && topic.vision ? [`Print do erro (${topic.vision.code})`] : S.image && !topic.gap ? ['Imagem do problema enviada no chat'] : [])].map(x => `<li>${ic('check', 13)} ${esc(x)}</li>`).join('')}</ul>
       </div>
       ${mj ? `<label class="tgl"><input type="checkbox" name="link" checked><i></i> Vincular ao incidente principal <b>${mj.number}</b></label>` : ''}
       <label class="tgl"><input type="checkbox" name="transcript" checked><i></i> Anexar o histórico desta conversa</label>
@@ -437,9 +890,17 @@ const Flow = {
     });
     $('[data-a="back"]', el).onclick = async () => {
       this.lock(el, 'back');
-      Teams.typing(true); await sleep(600); Teams.typing(false);
-      Teams.addBot(`<p class="msg-p">Sem problema! Se quiser tentar outra coisa antes, me diga o que aconteceu ao seguir os passos.</p>`, { ai: false });
-      S.stage = 'guidance';
+      $$('input,select', el).forEach(i => i.disabled = true);
+      Teams.addUser('Agora não.');
+      if (topic.gap) {
+        S.stage = 'awaitProblem';
+        await this.say('Sem problema, não abri nada. Se quiser me explicar de outro jeito ou falar de outro assunto, estou aqui.');
+        Teams.setSuggestions(this.allSuggestions().slice(0, 5));
+        return;
+      }
+      await this.say('Sem problema, não abri nada! Se quiser tentar outra coisa antes, me diga o que aconteceu ao seguir os passos.');
+      S.stage = 'guidance'; S.nudges = 0;
+      this.askResolved();
     };
     $('[data-a="ok"]', el).onclick = () => {
       const form = {
@@ -458,6 +919,14 @@ const Flow = {
   async createTicket(form) {
     S.stage = 'creating';
     const topic = S.topic, tk = topic.ticket;
+    // um chamado anterior ainda aberto vai para o histórico; o novo passa a ser acompanhado aqui
+    if (S.ticket) {
+      const old = S.ticket;
+      if (!PAST_TICKETS.some(p => p.number === old.number)) PAST_TICKETS.unshift({ number: old.number, short: old.short, state: old.state, date: 'Hoje', via: 'Teams', rating: old.rating || 0 });
+      clearTimeout(this.timers.assign); clearTimeout(this.timers.comment); clearTimeout(this.timers.resolve);
+    }
+    this.techCommented = false; this.techChatOpened = false;
+    S.ticketAwaitsUser = false; S.ticketNoteShown = false; S.userConfirmed = false;
     Teams.addUser('Pode abrir o chamado.');
     const number = `INC00${INC_SEQ++}`;
     const prog = h(`<div class="ac ac-prog">
@@ -465,7 +934,7 @@ const Flow = {
       <ol>
         <li data-s="0"><i class="spin"></i>Criando o incidente</li>
         <li data-s="1"><i></i>Anexando o histórico da conversa</li>
-        ${S.image ? `<li data-s="4"><i></i>Anexando o print do erro</li>` : ''}
+        ${S.image ? `<li data-s="4"><i></i>${S.image.sample ? 'Anexando o print do erro' : 'Anexando a imagem que você enviou'}</li>` : ''}
         ${form.link && topic.major ? `<li data-s="2"><i></i>Vinculando ao ${topic.major.number}</li>` : ''}
         <li data-s="3"><i></i>Encaminhando para ${esc(tk.group)}</li>
       </ol>
@@ -489,7 +958,8 @@ const Flow = {
       state: 'Novo', stateKey: 'new', assignee: null, openedAt: clock(), openedTs: Date.now(),
       slaDue: Date.now() + PRIORITY[form.priority].sla * 60000,
       timeline: [{ t: clock(), text: 'Chamado aberto pelo Atlas no Teams' }],
-      transcript: this.transcript(), kb: topic.kbs[0], closeNotes: topic.closeNotes,
+      transcript: this.transcript(), kb: topic.kbs[0] || null, closeNotes: topic.closeNotes,
+      topicKey: topic.key, gap: !!topic.gap, topic, techMsg: topic.techMsg, userReply: topic.userReply,
     };
     fire('ticket', { type: 'created' });
     step(0, true);
@@ -503,9 +973,9 @@ const Flow = {
     if (S.image) {
       step(4, false);
       await Integration.call({ from: 'nexo', to: 'snow', method: 'POST', path: `/api/now/attachment/file?table_name=incident&table_sys_id=${S.ticket.sysId}&file_name=${encodeURIComponent(S.image.name)}`, status: 201, ms: 280,
-        note: `Print anexado · código **${topic.vision.code}** registrado no chamado` });
+        note: S.image.sample && topic.vision ? `Print anexado · código **${topic.vision.code}** registrado no chamado` : 'Imagem enviada pelo usuário anexada ao chamado' });
       S.ticket.image = S.image;
-      S.ticket.errorCode = topic.vision.code;
+      S.ticket.errorCode = S.image.sample && topic.vision ? topic.vision.code : null;
       fire('ticket', { type: 'image' });
       step(4, true);
     }
@@ -599,7 +1069,7 @@ const Flow = {
     if (S.auto) return;
     if (this.snowVisible()) { this.later(what, 5000, () => this.autoTech(what)); return; }
     if (what === 'assign') this.techAssign();
-    if (what === 'comment') this.techComment(S.topic.techMsg);
+    if (what === 'comment') this.techComment(S.ticket.techMsg);
     if (what === 'resolve') this.techResolve();
   },
 
@@ -609,7 +1079,7 @@ const Flow = {
     if (!t || t.assignee) return;
     clearTimeout(this.timers.assign);
     this.setTicket({ assignee: CONFIG.tech.full, state: 'Em andamento', stateKey: 'progress' }, `**${CONFIG.tech.full}** assumiu o chamado`);
-    S.stage = 'inProgress';
+    if (S.stage === 'open') S.stage = 'inProgress';
     fire('snow-activity', { kind: 'system', text: `Atribuído a **${CONFIG.tech.full}** · Estado: Em andamento` });
     await Integration.event({ from: 'snow', to: 'nexo', path: 'webhook · incident.updated (assigned_to, state)', note: 'Business Rule → Outbound REST para o Atlas' });
     await Integration.call({ from: 'nexo', to: 'teams', method: 'POST', path: '/v3/conversations/a:1x…/activities', status: 201, ms: 90, note: 'Mensagem **proativa** + notificação no feed de Atividade' });
@@ -645,11 +1115,14 @@ const Flow = {
       <small class="cm-hint">${ic('link', 12)} Responda aqui mesmo — sua resposta vai direto para o chamado.</small>
     </div>`);
     Teams.addBot(card, { ai: false });
-    if (Teams.conv === 'nexo') Teams.setSuggestions([{ label: 'Funcionou!', run: () => Teams.typeAndSend(S.topic.userReply) }, { label: 'Ainda não funciona', run: () => Teams.typeAndSend('Testei de novo e ainda não funciona.') }]);
+    S.ticketAwaitsUser = true;
+    const reply = S.ticket.userReply || S.topic.userReply;
+    Teams.setSuggestions([{ label: 'Funcionou!', run: () => Teams.typeAndSend(reply) }, { label: 'Ainda não funciona', run: () => Teams.typeAndSend('Testei de novo e ainda não funciona.') }], 'nexo');
   },
 
   async userComment(text, via) {
     const t = S.ticket;
+    S.ticketAwaitsUser = false;
     await Integration.call({ from: 'nexo', to: 'snow', method: 'PATCH', path: `/api/now/table/incident/${t.sysId}`, status: 200, ms: 220,
       note: `Resposta de ${CONFIG.user.first} adicionada ao ${t.number}`, body: { comments: text, u_source: via === 'lucas' ? 'Teams chat' : 'Atlas' } });
     fire('snow-activity', { kind: 'comment', who: CONFIG.user.full, text, visible: true, via: 'Teams' });
@@ -677,12 +1150,12 @@ const Flow = {
     fire('snow-activity', { kind: 'system', text: `${CONFIG.user.full} iniciou um chat no **Microsoft Teams** com ${CONFIG.tech.full}` });
     await sleep(900);
     Teams.typing(true, 'lucas', CONFIG.tech.first); await sleep(1500); Teams.typing(false, 'lucas');
-    const msg = this.techCommented ? `Oi, ${CONFIG.user.first}! Estou por aqui. Conseguiu testar?` : S.topic.techMsg;
+    const msg = this.techCommented ? `Oi, ${CONFIG.user.first}! Estou por aqui. Conseguiu testar?` : S.ticket.techMsg;
     this.techCommented = true;
     clearTimeout(this.timers.comment);
     Teams.addBot(`<p class="msg-p">${esc(msg)}</p>`, { conv: 'lucas', sender: CONFIG.tech.full, senderAv: avatar(CONFIG.tech.initials, { size: 32, presence: 'available' }) });
     fire('snow-activity', { kind: 'chat', who: CONFIG.tech.full, text: msg });
-    Teams.setSuggestions([{ label: 'Funcionou!', run: () => Teams.typeAndSend(S.topic.userReply) }]);
+    Teams.setSuggestions([{ label: 'Funcionou!', run: () => Teams.typeAndSend(S.ticket.userReply) }]);
   },
 
   async onLucasText(text) {
@@ -706,7 +1179,8 @@ const Flow = {
     clearTimeout(this.timers.resolve);
     if (!t.assignee) this.setTicket({ assignee: CONFIG.tech.full });
     this.setTicket({ state: 'Resolvido', stateKey: 'resolved', resolvedAt: clock() }, `Resolvido por **${CONFIG.tech.full}**`);
-    S.stage = 'resolved';
+    S.ticketAwaitsUser = false;
+    if (['open', 'inProgress', 'closed', 'awaitProblem'].includes(S.stage)) { S.stage = 'resolved'; S.topic = t.topic; }
     fire('snow-activity', { kind: 'system', text: `Estado alterado para **Resolvido** · Código: Solução aplicada` });
     await Integration.event({ from: 'snow', to: 'nexo', path: 'webhook · incident.resolved', note: 'Pesquisa de satisfação **ASMT0019324** gerada' });
     await Integration.call({ from: 'nexo', to: 'teams', method: 'POST', path: '/v3/conversations/a:1x…/activities', status: 201, ms: 90, note: 'Resolução + pesquisa de satisfação no chat' });
@@ -724,6 +1198,7 @@ const Flow = {
           <span>${ic('check', 13)} SLA cumprido</span>
         </div>
         ${t.parent ? `<div class="res-major">${ic('team', 14)} Os outros ${S.majorCount - 1} colegas afetados também foram avisados automaticamente.</div>` : ''}
+        ${t.gap ? `<div class="res-learn">${ic('book', 14)} <span><b>O Atlas aprendeu algo novo.</b> A solução virou o rascunho <b>KB0012904</b>; depois da revisão do Help Desk, eu resolvo esse problema sozinho para todo mundo.</span></div>` : ''}
       </div>
       ${this.csatBlock()}
       <div class="ac-actions"><button class="btn sm" data-a="reopen">Ainda não resolveu</button></div>
@@ -775,7 +1250,7 @@ const Flow = {
           fire('snow-activity', { kind: 'system', text: `Pesquisa de satisfação respondida: **${v}/5** · Estado: Encerrado` });
           PAST_TICKETS.unshift({ number: ticket.number, short: ticket.short, state: 'Resolvido', date: 'Hoje', via: 'Teams', rating: v });
         }
-        S.stage = 'closed';
+        if (!['guidance', 'review', 'unknown', 'clarify', ...BUSY].includes(S.stage)) S.stage = 'closed';
         Teams.typing(true); await sleep(700); Teams.typing(false);
         Teams.addBot(`<p class="msg-p">Obrigado pela avaliação, ${esc(CONFIG.user.first)}! Estou por aqui se precisar de mais alguma coisa. 💜</p>`, { ai: false });
         Teams.setSuggestions([{ label: 'Tenho outra dúvida', run: () => this.another() }]);
@@ -805,6 +1280,54 @@ function kbModal(kb, topic) {
   const close = () => m.remove();
   m.onclick = e => { if (e.target === m) close(); };
   $('header .icon-btn', m).onclick = close;
+}
+
+// ---------------------------------------------------------------- página segura de troca de senha (simulada)
+function passwordModal() {
+  return new Promise(resolve => {
+    const reqs = [
+      ['len', 'Pelo menos 12 caracteres', v => v.length >= 12],
+      ['up', 'Uma letra maiúscula', v => /[A-Z]/.test(v)],
+      ['num', 'Um número', v => /\d/.test(v)],
+      ['sym', 'Um símbolo (ex.: ! @ #)', v => /[^A-Za-z0-9]/.test(v)],
+    ];
+    const m = h(`<div class="modal-bg"><div class="modal pw-modal" role="dialog" aria-label="Alterar senha">
+      <header><div class="kb-crumb">${ic('lock', 14)} login.${esc(CONFIG.company.toLowerCase())}.demo · Página segura</div><button class="icon-btn sm" data-x>${ic('x', 18)}</button></header>
+      <div class="pw-body">
+        <div class="pw-who">${avatar(CONFIG.user.initials, { size: 40, color: '#5b5fc7' })}<div><b>${esc(CONFIG.user.full)}</b><small>${esc(CONFIG.user.first.toLowerCase())}@${esc(CONFIG.company.toLowerCase())}.demo</small></div></div>
+        <h2>Alterar senha</h2>
+        <p class="pw-sub">${ic('shield', 13)} Identidade confirmada pelo Authenticator. Esta página é da sua conta corporativa — o Atlas não vê a senha.</p>
+        <label class="pw-f"><span>Nova senha</span><input type="password" name="p1" autocomplete="new-password"></label>
+        <div class="pw-meter"><i></i></div>
+        <ul class="pw-reqs">${reqs.map(([k, t]) => `<li data-r="${k}">${ic('check', 12)} ${t}</li>`).join('')}</ul>
+        <label class="pw-f"><span>Confirmar nova senha</span><input type="password" name="p2" autocomplete="new-password"></label>
+        <small class="pw-match" hidden>As senhas não conferem</small>
+        <button class="pw-gen" type="button">${ic('sparkle', 13)} Sugerir uma senha forte</button>
+        <div class="pw-actions"><button class="btn" data-x>Cancelar</button><button class="btn primary" data-save disabled>Alterar senha</button></div>
+      </div>
+    </div></div>`);
+    document.body.appendChild(m);
+    const p1 = $('[name="p1"]', m), p2 = $('[name="p2"]', m), save = $('[data-save]', m);
+    const check = () => {
+      const v = p1.value; let n = 0;
+      reqs.forEach(([k, , fn]) => { const ok = fn(v); n += ok; $(`[data-r="${k}"]`, m).classList.toggle('ok', ok); });
+      const meter = $('.pw-meter i', m); meter.style.width = `${n * 25}%`; meter.dataset.lv = n;
+      const match = p2.value && p2.value === v;
+      $('.pw-match', m).hidden = !p2.value || match;
+      save.disabled = !(n === 4 && match);
+    };
+    p1.oninput = p2.oninput = check;
+    $('.pw-gen', m).onclick = () => {
+      const words = ['Atlas', 'Nuvem', 'Ponte', 'Farol', 'Rio', 'Monte'];
+      const pw = `${words[Math.floor(Math.random() * words.length)]}-${words[Math.floor(Math.random() * words.length)].toLowerCase()}${10 + Math.floor(Math.random() * 89)}!`;
+      p1.type = p2.type = 'text'; p1.value = p2.value = pw; check();
+      setTimeout(() => { p1.type = p2.type = 'password'; }, 1600);
+    };
+    const done = ok => { m.remove(); resolve(ok); };
+    $$('[data-x]', m).forEach(b => b.onclick = () => done(false));
+    save.onclick = () => { save.disabled = true; save.innerHTML = '<i class="spin"></i> Salvando…'; setTimeout(() => done(true), 900); };
+    setTimeout(() => p1.focus(), 50);
+  });
 }
 
 // relógio de SLA

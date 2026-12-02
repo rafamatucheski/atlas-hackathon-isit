@@ -64,7 +64,25 @@ A página `referencias/` (ícone de livro na barra de controles) lista cada comp
 
 ### Print do erro
 
-No chat do Atlas, o clipe tem um **print de exemplo** (erro do Outlook). Também dá para carregar uma imagem do computador, **colar com Ctrl+V** ou **arrastar para o chat**. Atenção: com qualquer imagem, o Atlas responde como se fosse o erro do Outlook, porque é uma demo.
+No chat do Atlas, o clipe tem dois prints de exemplo:
+- **erro do Outlook**: o Atlas lê o código 0x800CCC0E e segue o roteiro principal;
+- **erro que o Atlas não conhece** (sistema fictício FaturaWeb): ele admite que ainda não sabe, oferece **abrir um chamado para o Help Desk** e explica que a solução vira artigo e ele aprende.
+
+Também dá para carregar uma imagem do computador, **colar com Ctrl+V**, **arrastar para o chat** ou escolher do **OneDrive**. Com uma imagem própria, o Atlas diz que não reconheceu o erro: se o texto indicar o assunto, ele orienta por ele; senão, oferece o chamado para aprender.
+
+### Conversa livre (deixe a banca digitar)
+
+O Atlas entende mais do que os 4 assuntos do card:
+- **Assuntos:** e-mail, computador lento, VPN, conta bloqueada, **troca de senha** (com troca guiada e página segura), **acesso a pastas**, **impressora**, **microfone/câmera** e **instalar programas**.
+- **Pedidos vagos** ("minha senha", "acesso", "teams"): ele pergunta o que a pessoa precisa.
+- **Conversa social:** oi, tudo bem, quem é você, ajuda, obrigado, tchau, "quero falar com um atendente".
+- **Troca de assunto a qualquer momento:** ele pergunta se é para mudar ou muda direto quando a pessoa diz "também" ou "outra coisa". O chamado aberto continua sendo acompanhado.
+- **O que ele não conhece:** vira o card "ainda não sei, mas quero aprender" e um chamado para o Help Desk. Quando resolvido, aparece "O Atlas aprendeu algo novo".
+- Mensagens enviadas enquanto ele pensa ficam na fila; nada se perde.
+
+### Teams "de verdade" (tudo clicável)
+
+Na barra lateral do Teams, tudo abre: **Atividade**, **Equipes** (canais, postagens, curtir, responder, postar), **Calendário** (semana, detalhes, nova reunião, entrar na reunião), **Chamadas** (discador, histórico; ligar para o Service Desk mostra a fila de 12 min e sugere o Atlas), **OneDrive** (abrir, carregar e arrastar arquivos; mandar imagem para o Atlas) e **Apps**. Os botões de vídeo e telefone nos chats abrem chamadas e reuniões simuladas, e o avatar no topo muda o status de presença.
 
 ### Voz (microfone de verdade)
 

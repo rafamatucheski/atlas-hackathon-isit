@@ -159,7 +159,7 @@ const Social = {
         <div class="tm-head-id">${grpAv(36)}
           <div><h1>Melhor Grupo Hackathon IS IT</h1><small class="stack-sm">${['me', ...GROUP_MEMBERS].slice(0, 5).map(x => x === 'me' ? avatar(CONFIG.user.initials, { size: 18, color: '#5b5fc7' }) : personAv(x, 18, false)).join('')}<span>${GROUP_MEMBERS.length + 1} participantes</span></small></div></div>
         <nav class="tm-tabs"><button class="on" tabindex="-1">Chat</button><button tabindex="-1">Arquivos</button><button tabindex="-1">Fotos</button></nav>
-        <div class="tm-head-r"><button class="btn sm" tabindex="-1">${ic('video', 15)} Reunir agora</button><button class="icon-btn" tabindex="-1">${ic('userPlus', 18)}</button></div>`;
+        <div class="tm-head-r"><button class="btn sm" tabindex="-1" data-call="grp" data-video="1">${ic('video', 15)} Reunir agora</button><button class="icon-btn" tabindex="-1" title="Adicionar pessoas">${ic('userPlus', 18)}</button></div>`;
     }
     const p = PEOPLE[id];
     const pres = { available: 'Disponível', busy: 'Ocupado(a)', away: 'Ausente' }[p.presence];
@@ -167,16 +167,16 @@ const Social = {
       <div class="tm-head-id">${personAv(id, 36)}
         <div><h1>${esc(p.name)}</h1><small>${esc(p.role)} · ${esc(pres)}</small></div></div>
       <nav class="tm-tabs"><button class="on" tabindex="-1">Chat</button><button tabindex="-1">Arquivos</button><button tabindex="-1">Fotos</button></nav>
-      <div class="tm-head-r"><button class="icon-btn" tabindex="-1">${ic('video', 19)}</button><button class="icon-btn" tabindex="-1">${ic('phone', 18)}</button></div>`;
+      <div class="tm-head-r"><button class="icon-btn" tabindex="-1" title="Chamada de vídeo" data-call="${id}" data-video="1">${ic('video', 19)}</button><button class="icon-btn" tabindex="-1" title="Chamada de áudio" data-call="${id}">${ic('phone', 18)}</button></div>`;
   },
 
   placeholder(id) { return SOCIAL[id].group ? 'Escreva uma mensagem para o grupo…' : `Escreva uma mensagem para ${firstName(id)}…`; },
 
   feedSeed() {
     return [
-      { av: personAv('KI', 32, false), t: 'Kessila Isabele', d: 'reagiu com 😂 à sua mensagem em Melhor Grupo Hackathon IS IT', when: '08:24' },
-      { av: personAv('MA', 32, false), t: 'Mathias Arrue', d: '“Quero ver amanhã! 👀”', when: 'Ontem' },
-      { av: personAv('MS', 32, false), t: 'Mauricio Sguario', d: 'Boa sorte hoje, time! Estou na torcida 🍀', when: '08:30' },
+      { av: personAv('KI', 32, false), t: 'Kessila Isabele', d: 'reagiu com 😂 à sua mensagem em Melhor Grupo Hackathon IS IT', when: '08:24', go: 'grp' },
+      { av: personAv('MA', 32, false), t: 'Mathias Arrue', d: '“Quero ver amanhã! 👀”', when: 'Ontem', go: 'MA' },
+      { av: personAv('MS', 32, false), t: 'Mauricio Sguario', d: 'Boa sorte hoje, time! Estou na torcida 🍀', when: '08:30', go: 'MS' },
     ];
   },
 };

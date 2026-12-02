@@ -77,6 +77,8 @@ const Teams = {
                       <button type="button" class="icon-btn sm tm-attach" title="Anexar print">${ic('clip', 17)}</button>
                       <div class="tm-attach-menu" hidden>
                         <button type="button" data-src="sample"><img src="${SAMPLE_PRINT}" alt=""><span><b>Print do erro (exemplo)</b><small>erro-outlook.png</small></span></button>
+                        <button type="button" data-src="unknown"><img src="${UNKNOWN_PRINT}" alt=""><span><b>Erro que o Atlas não conhece (exemplo)</b><small>erro-faturaweb.png</small></span></button>
+                        <button type="button" data-src="onedrive">${ic('cloud', 18)}<span><b>Escolher do OneDrive…</b><small>arquivos recentes</small></span></button>
                         <button type="button" data-src="file">${ic('upload', 18)}<span><b>Carregar do computador…</b><small>ou cole com Ctrl+V</small></span></button>
                       </div>
                       <input type="file" accept="image/*" class="tm-file" hidden>
@@ -95,11 +97,35 @@ const Teams = {
           <section class="tm-panel" data-panel="tickets" hidden></section>
           <section class="tm-panel" data-panel="about" hidden></section>
         </main>
+        <section class="tm-appview" hidden></section>
       </div>
     </div>`;
 
     // eventos
     $$('.tm-rail-btn').forEach(b => b.onclick = () => this.setRail(b.dataset.rail));
+    // voltar / avançar do cabeçalho
+    const [back, fwdBtn] = $$('.tm-hist .icon-btn');
+    back.onclick = () => { const p = (this.hist || []).pop(); if (!p) return; this.fwd = [...(this.fwd || []), this.rail]; this.setRail(p, { noHistory: true }); };
+    fwdBtn.onclick = () => { const n = (this.fwd || []).pop(); if (!n) return; this.hist = [...(this.hist || []), this.rail]; this.setRail(n, { noHistory: true }); };
+    // filtros da lista de chats
+    $$('[data-side="chat"] .tm-chips span').forEach((c, i) => c.onclick = () => {
+      if (i === 2) return this.setRail('teams');
+      $$('[data-side="chat"] .tm-chips span').forEach(x => x.classList.toggle('on', x === c));
+      this.onlyUnread = i === 0; this.renderList();
+    });
+    $$('[data-side="activity"] .tm-chips span').forEach(c => c.onclick = () => { $$('[data-side="activity"] .tm-chips span').forEach(x => x.classList.toggle('on', x === c)); });
+    const [filterBtn, newBtn] = $$('[data-side="chat"] .tm-side-head .icon-btn');
+    filterBtn.onclick = () => $$('[data-side="chat"] .tm-chips span')[this.onlyUnread ? 1 : 0].click();
+    newBtn.onclick = () => { const s = $('.tm-search input'); s.focus(); s.placeholder = 'Para: digite um nome…'; setTimeout(() => s.placeholder = 'Pesquisar (Ctrl + E)', 4000); };
+    // perfil e status de presença
+    $('.tm-top-r .av').classList.add('tm-me');
+    $('.tm-top-r .av').onclick = e => { e.stopPropagation(); Apps.profileMenu(e.currentTarget); };
+    $('.tm-top-r .icon-btn').onclick = e => { e.stopPropagation(); Apps.topMenu(e.currentTarget); };
+    // botões de ligar / vídeo / reunir nos cabeçalhos dos chats
+    $('.tm-head').addEventListener('click', e => {
+      const b = e.target.closest('[data-call]'); if (!b) return;
+      Apps.call(b.dataset.call, { video: b.dataset.video === '1' });
+    });
     const form = $('.tm-compose'), ta = $('.tm-compose textarea');
     ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 140) + 'px'; form.classList.toggle('has-text', !!ta.value.trim()); });
     ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
@@ -140,6 +166,8 @@ const Teams = {
     $('.tm-attach').onclick = () => { menu.hidden = !menu.hidden; };
     document.addEventListener('click', e => { if (!e.target.closest('.tm-attach-wrap')) menu.hidden = true; });
     $('[data-src="sample"]', menu).onclick = () => { menu.hidden = true; this.setPending({ src: SAMPLE_PRINT, name: 'erro-outlook.png', sample: true }); ta.focus(); };
+    $('[data-src="unknown"]', menu).onclick = () => { menu.hidden = true; this.setPending({ src: UNKNOWN_PRINT, name: 'erro-faturaweb.png' }); ta.focus(); };
+    $('[data-src="onedrive"]', menu).onclick = () => { menu.hidden = true; this.setRail('files'); };
     $('[data-src="file"]', menu).onclick = () => { menu.hidden = true; file.click(); };
     const readImg = f => { if (!f || !f.type.startsWith('image/')) return; const r = new FileReader(); r.onload = () => this.setPending({ src: r.result, name: f.name || 'print.png' }); r.readAsDataURL(f); };
     file.onchange = () => { readImg(file.files[0]); file.value = ''; };
@@ -170,11 +198,15 @@ const Teams = {
       <span class="tm-rail-l">${label}</span></button>`;
   },
 
-  setRail(id) {
-    if (id === 'nexoapp') { id = 'chat'; this.openConv('nexo'); }
-    if (!['chat', 'activity'].includes(id)) return;
+  setRail(id, { noHistory } = {}) {
+    if (id === 'nexoapp') { id = 'chat'; if (this.conv !== 'nexo') return this.openConv('nexo'); }
+    if (!noHistory && this.rail !== id) { this.hist = [...(this.hist || []), this.rail].slice(-20); this.fwd = []; }
     this.rail = id;
     $$('.tm-rail-btn').forEach(b => b.classList.toggle('on', b.dataset.rail === id));
+    const isApp = !['chat', 'activity'].includes(id);
+    $('.tm-side').hidden = isApp; $('.tm-main').hidden = isApp; $('.tm-appview').hidden = !isApp;
+    if (isApp) { Apps.open(id); return; }
+    Apps.close();
     $$('.tm-side-view').forEach(v => v.hidden = v.dataset.side !== id);
     if (id === 'activity') { this.unread = 0; this.updateBadge(); $$('.tm-feed .is-new').forEach(n => setTimeout(() => n.classList.remove('is-new'), 1600)); }
   },
@@ -187,7 +219,8 @@ const Teams = {
         <span class="tm-item-txt"><b>${esc(c.name)}</b><small>${esc(c.sub)}</small></span>
         ${c.unread ? `<i class="dot-unread"></i>` : ''}
       </button>`;
-    const group = (g, label) => `<div class="tm-group"><div class="tm-group-h">${ic('chevD', 14)} ${label}</div>${CHATS.filter(c => c.group === g).map(item).join('')}</div>`;
+    const vis = c => c.group && (!this.onlyUnread || c.unread || c.id === this.conv);
+    const group = (g, label) => { const list = CHATS.filter(c => c.group === g && vis(c)); return list.length ? `<div class="tm-group"><div class="tm-group-h">${ic('chevD', 14)} ${label}</div>${list.map(item).join('')}</div>` : ''; };
     $('.tm-list').innerHTML = group('fav', 'Favoritos') + group('spon', 'Sponsors') + group('rec', 'Recentes');
     $$('.tm-item').forEach(b => b.onclick = () => this.openConv(b.dataset.id));
   },
@@ -229,7 +262,7 @@ const Teams = {
         <nav class="tm-tabs"><button class="on" tabindex="-1">Chat</button><button tabindex="-1">Arquivos</button><button tabindex="-1">Fotos</button></nav>
         <div class="tm-head-r">
           ${S.ticket ? `<span class="tm-ctx-chip">${ic('link', 13)} ${S.ticket.number}</span>` : ''}
-          <button class="icon-btn" tabindex="-1">${ic('video', 19)}</button><button class="icon-btn" tabindex="-1">${ic('phone', 18)}</button>
+          <button class="icon-btn" tabindex="-1" title="Chamada de vídeo" data-call="lucas" data-video="1">${ic('video', 19)}</button><button class="icon-btn" tabindex="-1" title="Chamada de áudio" data-call="lucas">${ic('phone', 18)}</button>
         </div>`;
       return;
     }
@@ -449,7 +482,8 @@ const Teams = {
   },
 
   renderFeed() {
-    $('.tm-feed').innerHTML = Social.feedSeed().map(s => `<div class="tm-act">${s.av}<span class="tm-act-txt"><b>${esc(s.t)}</b><small>${esc(s.d)}</small><em>${s.when}</em></span></div>`).join('');
+    $('.tm-feed').innerHTML = Social.feedSeed().map(s => `<button class="tm-act" data-go="${s.go}" tabindex="-1">${s.av}<span class="tm-act-txt"><b>${esc(s.t)}</b><small>${esc(s.d)}</small><em>${s.when}</em></span></button>`).join('');
+    $$('.tm-feed [data-go]').forEach(b => b.onclick = () => this.openConv(b.dataset.go));
   },
 
   // ---------- aba "Meus chamados" ----------
