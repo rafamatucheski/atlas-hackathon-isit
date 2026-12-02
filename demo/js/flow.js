@@ -7,7 +7,7 @@ const POSITIVE = /(resolv|funcion|deu certo|consegui|conectou|saíram|sairam|tud
 const NEGATIVE = /(n[aã]o (resolveu|funciona|consigo|deu)|ainda n[aã]o|continua|persiste|not (working|solved|fixed)|doesn'?t|didn'?t|still|can'?t|no (funciona|se resolvi|puedo|anda)|todav[ií]a|sigue|a[uú]n no)/i;
 const SHORT = {
   outlook: 'Outlook não envia e-mails', computador: 'Notebook muito lento', rede: 'VPN não conecta', acesso: 'Conta bloqueada',
-  senha: 'Quero trocar a senha', permissao: 'Acesso a uma pasta', impressora: 'Impressora não imprime', reuniao: 'Microfone não funciona', software: 'Instalar um programa',
+  senha: 'Quero trocar a senha', pin: 'Esqueci o PIN do computador', permissao: 'Acesso a uma pasta', impressora: 'Impressora não imprime', reuniao: 'Microfone não funciona', software: 'Instalar um programa',
 };
 // estados em que o Atlas ainda está trabalhando
 const BUSY = ['thinking', 'creating', 'automating'];

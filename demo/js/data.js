@@ -86,7 +86,7 @@ const TOPICS = {
   computador: {
     key: 'computador',
     label: 'Computador', icon: 'monitor', desc: 'Lentidão, erros e equipamentos',
-    match: /lent|slow|computador|computer|notebook|laptop|port[aá]til|travando|trava|freez|pc|máquina|maquina/i,
+    match: /lent[oa]s?\b|lentid|slow|devagar|travand|trav(a|ou|ado|ada)\b|congel|freez|n[aã]o (liga|ligou|inicia|iniciou|desliga)|tela azul|blue screen|reinicia sozinho|esquentando|superaquec|demora (pra|para) (abrir|ligar|iniciar)|se cuelga|no enciende|won'?t (start|turn on)/i,
     prompt: 'Meu notebook está muito lento desde ontem, demora para abrir qualquer programa.',
     followup: 'Ainda não resolveu, continua bem lento.',
     search: 'notebook lento desempenho',
@@ -114,7 +114,7 @@ const TOPICS = {
   rede: {
     key: 'rede',
     label: 'Rede e conexão', icon: 'network', desc: 'Wi-Fi, cabo de rede e VPN',
-    match: /vpn|wi-?fi|rede|red\b|network|internet|conex|connect/i,
+    match: /\bvpn\b|wi-?fi|\brede\b|\bred\b|network|internet|sem conex|conex[aã]o|connect/i,
     prompt: 'A VPN não conecta, fica em "Conectando..." e depois dá erro.',
     followup: 'Ainda não resolveu, a VPN continua sem conectar.',
     search: 'vpn não conecta erro',
@@ -206,6 +206,34 @@ const TOPICS = {
     userReply: 'Consegui trocar a senha, obrigado!',
     closeNotes: 'Método de MFA desatualizado impedia o autoatendimento. Cadastro corrigido; troca de senha concluída pelo usuário.',
   },
+  pin: {
+    key: 'pin',
+    label: 'PIN e Windows Hello', icon: 'lock', desc: 'PIN, digital e reconhecimento facial',
+    match: /\bpin\b|windows hello|biometria|impress[aã]o digital|leitor (de )?digital|minha digital|digital n[aã]o|reconhecimento facial|fingerprint|face recognition|huella|reconocimiento facial/i,
+    prompt: 'Estou com problema para resetar o PIN do meu computador.',
+    followup: 'Ainda não consegui redefinir o PIN.',
+    search: 'redefinir pin windows hello',
+    title: 'Vamos criar um PIN novo.',
+    intro: 'O PIN do **Windows Hello** é só deste computador e você mesmo redefine, sem chamado. Faça assim:',
+    steps: [
+      { t: 'Na tela de login', d: 'Clique em **Esqueci meu PIN**, confirme com sua senha e com o **Authenticator** e crie o PIN novo.', cite: 1 },
+      { t: 'Se já estiver logado', d: 'Abra **Configurações › Contas › Opções de entrada › PIN (Windows Hello)** e escolha **Esqueci meu PIN**.', cite: 1 },
+      { t: 'Bloqueou por tentativas?', d: 'Entre com a **senha** em **Opções de entrada** e depois redefina o PIN. A digital e o rosto voltam a funcionar em seguida.', cite: 2 },
+    ],
+    kbs: [
+      { id: 'KB0011744', title: 'Como redefinir o PIN do Windows Hello', helpful: 93, views: '2.618' },
+      { id: 'KB0011750', title: 'PIN bloqueado após várias tentativas', helpful: 88, views: '904' },
+    ],
+    ticket: {
+      short: 'Não consigo redefinir o PIN do Windows Hello', category: 'Acessos', sub: 'Windows Hello / PIN',
+      ci: 'NB-SP-0482 (Dell Latitude 5440)', group: 'Identidade & Acessos', impact: 'Só eu', urgency: 'Alta',
+      priority: 3, tried: ['“Esqueci meu PIN” na tela de login', 'Redefinição em Opções de entrada'],
+    },
+    major: null,
+    techMsg: 'Oi, Rafael! O chip de segurança (TPM) do seu notebook estava com o Windows Hello travado. Limpei o cadastro remotamente — reinicia e cria o PIN de novo na tela de login?',
+    userReply: 'Criei o PIN novo e funcionou, obrigado!',
+    closeNotes: 'Cadastro do Windows Hello corrompido no TPM. Contêiner limpo remotamente; usuário criou novo PIN.',
+  },
   permissao: {
     key: 'permissao',
     label: 'Acesso a pastas e sistemas', icon: 'lock', desc: 'SharePoint, pastas e sistemas',
@@ -293,7 +321,7 @@ const TOPICS = {
   software: {
     key: 'software',
     label: 'Programas e instalação', icon: 'apps', desc: 'Instalar, atualizar e licenças',
-    match: /instal|programa\b|programas|software|licen[cç]a|licencia|install|atualizar (o )?(programa|app|aplicativo)/i,
+    match: /instal|baix(ar|o) (um |o |uns )?(programa|app|aplicativo|software)|preciso d[eo] (um )?(programa|software)|software|licen[cç]a|licencia|install|atualizar (o )?(programa|app|aplicativo)/i,
     prompt: 'Preciso instalar um programa no meu notebook.',
     followup: 'O programa não aparece no Centro de Software.',
     search: 'instalar programa centro de software',
@@ -321,15 +349,17 @@ const TOPICS = {
 };
 const TOPIC_ORDER = ['outlook', 'computador', 'rede', 'acesso'];
 // assuntos extras (aparecem como atalhos e são reconhecidos no texto)
-const MORE_TOPICS = ['senha', 'permissao', 'impressora', 'reuniao', 'software'];
+const MORE_TOPICS = ['senha', 'pin', 'permissao', 'impressora', 'reuniao', 'software'];
 // ordem de reconhecimento: do mais específico para o mais genérico
-const INTENT_ORDER = ['senha', 'acesso', 'permissao', 'impressora', 'reuniao', 'software', 'outlook', 'rede', 'computador'];
+const INTENT_ORDER = ['pin', 'reuniao', 'acesso', 'senha', 'permissao', 'impressora', 'outlook', 'rede', 'computador', 'software'];
 // pedidos vagos: o Atlas pergunta antes de responder
 const CLARIFY = [
   { re: /senha|password|contrase/i, q: 'Claro! Sobre a senha, o que você precisa?',
     opts: [['Quero trocar a senha', 'senha'], ['Esqueci minha senha', 'senha'], ['Minha conta está bloqueada', 'acesso']] },
   { re: /\bacesso\b|\baccess\b|\bacceso\b|\blogin\b|\bconta\b|\baccount\b|\bcuenta\b/i, q: 'Posso ajudar com acesso. Qual é a situação?',
     opts: [['Minha conta está bloqueada', 'acesso'], ['Preciso de acesso a uma pasta ou sistema', 'permissao'], ['Quero trocar a senha', 'senha']] },
+  { re: /computador|\bpc\b|notebook|laptop|m[aá]quina|computer|port[aá]til|desktop|windows/i, q: 'O que está acontecendo com o computador?',
+    opts: [['Está lento ou travando', 'computador'], ['Problema com o PIN ou a digital', 'pin'], ['Não consigo entrar na minha conta', 'acesso'], ['Preciso instalar um programa', 'software']] },
   { re: /\bteams\b/i, q: 'O que está acontecendo com o Teams?',
     opts: [['Microfone ou câmera não funcionam', 'reuniao'], ['Não recebo e-mails ou convites', 'outlook'], ['O Teams está muito lento', 'computador']] },
 ];
