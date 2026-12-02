@@ -69,9 +69,9 @@ const App = {
         <div class="pr-pop pr-scenes" hidden>
           <button data-scene="main"><b>${ic('play', 14)} Cena principal</b><small>Print do erro → chamado → ServiceNow → gestor <kbd>A</kbd></small></button>
           <button data-scene="unlock"><b>${ic('zap', 14)} Cena extra: desbloqueio automático</b><small>O Atlas resolve sozinho com MFA, sem técnico <kbd>S</kbd></small></button>
-          <div class="pr-speed"><span>${ic('clock', 13)} Velocidade</span>${['0.5', '0.75', '1'].map(v => `<button data-speed="${v}" class="${+v === CONFIG.speed ? 'on' : ''}">${LANG === 'en' ? v : v.replace('.', ',')}×</button>`).join('')}</div>
         </div>
       </div>
+      <div class="pr-spd" role="radiogroup" aria-label="Velocidade" title="Velocidade (− / +)">${ic('clock', 13)}${SPEEDS.map(v => `<button data-speed="${v}" role="radio" class="${v === CONFIG.speed ? 'on' : ''}">${LANG === 'en' ? v : String(v).replace('.', ',')}×</button>`).join('')}</div>
       <span class="pr-sep"></span>
       <div class="pr-views">${VIEWS.map(v => `<button class="pv-btn" data-v="${v.id}" title="${v.label} (${v.key})">${ic(v.icon, 15)}<span>${v.label}</span></button>`).join('')}</div>
       <span class="pr-sep"></span>
@@ -91,6 +91,7 @@ const App = {
       <button class="icon-btn sm pr-con" title="Integração ao vivo (I)">${ic('zap', 17)}</button>
       <button class="icon-btn sm pr-theme" title="Tema claro/escuro (D)">${ic('moon', 17)}</button>
       <button class="icon-btn sm pr-reset" title="Reiniciar demo (R)">${ic('refresh', 17)}</button>
+      <a class="icon-btn sm pr-ref" href="../referencias/" target="_blank" rel="noopener" title="Referências técnicas e licenças">${ic('book', 17)}</a>
       <button class="icon-btn sm pr-help" title="Atalhos (?)">${ic('keyboard', 17)}</button>
       <button class="icon-btn sm pr-hide" title="Ocultar barra (H)">${ic('chevD', 17)}</button>`;
 
@@ -101,11 +102,7 @@ const App = {
     const pops = () => $$('.pr-pop');
     $('.pr-more').onclick = e => { e.stopPropagation(); const p = $('.pr-scenes'); const was = p.hidden; pops().forEach(x => x.hidden = true); p.hidden = !was; };
     $$('.pr-scenes [data-scene]').forEach(b => b.onclick = () => { $('.pr-scenes').hidden = true; Auto.start(b.dataset.scene); });
-    $$('.pr-speed [data-speed]').forEach(b => b.onclick = e => {
-      e.stopPropagation();
-      CONFIG.speed = +b.dataset.speed; store.set('speed', b.dataset.speed);
-      $$('.pr-speed [data-speed]').forEach(x => x.classList.toggle('on', x === b));
-    });
+    $$('.pr-spd [data-speed]').forEach(b => b.onclick = e => { e.stopPropagation(); this.setSpeed(+b.dataset.speed); });
     $('.pr-sound').onclick = e => { e.stopPropagation(); const p = $('.pr-snd'); const was = p.hidden; pops().forEach(x => x.hidden = true); p.hidden = !was; };
     $$('.snd-opt').forEach(b => b.onclick = () => this.setMusic(b.dataset.m));
     $('.snd-vol input').oninput = e => { Music.setVolume(+e.target.value); store.set('vol', e.target.value); };
@@ -132,6 +129,7 @@ const App = {
           <div><dt>Espaço</dt><dd>Pausar / continuar a apresentação</dd></div>
           <div><dt>Esc</dt><dd>Parar a apresentação automática</dd></div>
           <div><dt>0 – 5</dt><dd>Antes/Depois · Teams · Lado a lado · ServiceNow · Gestor · Arquitetura</dd></div>
+          <div><dt>− / +</dt><dd>Velocidade: 0,5× · 1× · 2× · 3× (também na barra)</dd></div>
           <div><dt>M</dt><dd>Música ambiente: desligada → calma → tech</dd></div>
           <div><dt>V</dt><dd>Falar com o Atlas por voz (microfone)</dd></div>
           <div><dt>PT · EN · ES</dt><dd>Idioma da demo (na barra de controles)</dd></div>
@@ -146,6 +144,17 @@ const App = {
   },
 
   help() { $('#help').hidden = !$('#help').hidden; },
+
+  /** velocidade da apresentação (vale na hora, inclusive no meio da cena) */
+  setSpeed(v) {
+    CONFIG.speed = v; store.set('speed', String(v));
+    $$('.pr-spd [data-speed]').forEach(x => { const on = +x.dataset.speed === v; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
+  },
+  stepSpeed(dir) {
+    const i = SPEEDS.indexOf(CONFIG.speed);
+    const next = i < 0 ? SPEEDS.find(s => s > CONFIG.speed) ?? SPEEDS[SPEEDS.length - 1] : SPEEDS[Math.min(SPEEDS.length - 1, Math.max(0, i + dir))];
+    this.setSpeed(next); wakePresenter();
+  },
 
   /** troca o idioma (recarrega a demo do início, mantendo visão/tema/som) */
   setLang(l) {
@@ -322,6 +331,8 @@ document.addEventListener('keydown', e => {
   if (k === 'a') return S.auto ? Auto.stop() : Auto.start('main');
   if (k === 's') return S.auto ? Auto.stop() : Auto.start('unlock');
   if (k === 'escape') { if ($('.modal-bg')) return $('.modal-bg').remove(); if (!$('#help').hidden) return ($('#help').hidden = true); if (S.auto) Auto.stop(); return; }
+  if (k === '+' || k === '=') return App.stepSpeed(1);
+  if (k === '-' || k === '_') return App.stepSpeed(-1);
   if (k === 'i') return Integration.toggle();
   if (k === 'd') return App.setTheme(S.theme === 'dark' ? 'light' : 'dark');
   if (k === 'm') { const order = ['off', 'calm', 'tech']; return App.setMusic(order[(order.indexOf(Music.mode) + 1) % 3]); }

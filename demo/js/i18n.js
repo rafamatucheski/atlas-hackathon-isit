@@ -645,4 +645,7 @@ D({
   'Computador': ['Computer', 'Computadora'], 'App · Assistente de TI': ['App · IT assistant', 'App · Asistente de TI'],
   'Chat em grupo': ['Group chat', 'Chat grupal'], 'Pessoa': ['Person', 'Persona'], 'Nenhum resultado': ['No results', 'Sin resultados'],
   'Velocidade': ['Speed', 'Velocidad'],
+  'Referências técnicas e licenças': ['Technical references and licenses', 'Referencias técnicas y licencias'],
+  'Velocidade (− / +)':['Speed (− / +)', 'Velocidad (− / +)'],
+  'Velocidade: 0,5× · 1× · 2× · 3× (também na barra)': ['Speed: 0.5× · 1× · 2× · 3× (also on the bar)', 'Velocidad: 0,5× · 1× · 2× · 3× (también en la barra)'],
 });

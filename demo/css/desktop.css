@@ -133,11 +133,6 @@ body[data-view="desktop"] #pane-desktop { display: block; flex: 1; }
 .tm-sres span { display: flex; flex-direction: column; } .tm-sres b { font-size: 13.5px; font-weight: 600; } .tm-sres small { font-size: 12px; color: var(--tx2); }
 .tm-sres p { margin: 6px 8px; color: var(--tx3); font-size: 13px; }
 
-/* ---------- seletor de velocidade ---------- */
-.pr-speed { display: flex; align-items: center; gap: 4px; padding: 8px 10px 4px; border-top: 1px solid rgba(255,255,255,.08); margin-top: 4px; }
-.pr-speed > span { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #9a9ab0; margin-right: auto; }
-.pr-speed button { height: 26px; min-width: 44px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 700; color: #c6c6d6; background: rgba(255,255,255,.06); }
-.pr-speed button.on { background: #fff; color: #1b1b26; }
 
 /* modo foto (?snap=…) — sem controles da apresentação */
 body.snap #presenter, body.snap #console, body.snap #pr-handle, body.snap #fake-cursor, body.snap #rolebar, body.snap .scene-ov, body.snap .keys-ov { display: none !important; }

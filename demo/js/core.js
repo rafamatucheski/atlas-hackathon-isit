@@ -9,8 +9,10 @@ const CONFIG = {
   company: 'ISIT',
   instance: 'isit-demo.service-now.com',
   startClock: [9, 41],     // relógio da demo começa às 09:41
-  speed: 0.5,              // 0.5 = calmo (padrão da apresentação) · 1 = normal
+  speed: 0.5,              // 0.5 = calmo (padrão da apresentação) · 1 = normal · 2 e 3 = rápido
 };
+// velocidades oferecidas na barra (teclas − / +)
+const SPEEDS = [0.5, 1, 2, 3];
 
 // ---- idioma (pt · en · es) ----
 const LANG = (() => {

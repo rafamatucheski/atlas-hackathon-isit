@@ -15,10 +15,14 @@ Depois acesse http://127.0.0.1:8765
 - Coloque o navegador em **tela cheia (F11)**. Funciona melhor em 1440×900 ou maior.
 - Para trocar os nomes (usuário, técnico, empresa), edite o bloco `CONFIG` no início de `demo/js/core.js`.
 - Parâmetros de URL:
-  - `?speed=1` muda a velocidade (o padrão é **0,5×**, calmo). Também dá para trocar no menu ao lado do botão **Apresentar**: 0,5× · 0,75× · 1×;
+  - `?speed=1` muda a velocidade (o padrão é **0,5×**, calmo). Também dá para trocar na barra de controles, ao lado do botão **Apresentar** (0,5× · 1× · 2× · 3×), ou com as teclas **−** e **+**, inclusive no meio da apresentação;
   - `?theme=dark` abre no tema escuro;
   - `?view=split` abre direto na visão lado a lado;
   - `?lang=en` ou `?lang=es` abre direto em inglês ou espanhol.
+
+## Referências técnicas e licenças
+
+A página `referencias/` (ícone de livro na barra de controles) lista cada componente do Atlas com o que é configurável, parametrizável e o que precisa ser desenvolvido, além das licenças, dos planos, dos pré-requisitos e dos links da documentação oficial. Tem filtros, checklist do que já temos e botão de imprimir/PDF.
 
 ## Idiomas: PT · EN · ES
 
@@ -40,6 +44,7 @@ Depois acesse http://127.0.0.1:8765
 | **Esc** | Para a apresentação automática |
 | **0 – 5** | Antes/Depois · Teams · Lado a lado · ServiceNow · Gestor · **Arquitetura** |
 | **6** | Computador do Rafael: o Outlook com o erro (prólogo) |
+| **− / +** | Velocidade: 0,5× · 1× · 2× · 3× (vale na hora, inclusive no meio da apresentação) |
 | **M** | Música ambiente: desligada → calma → tech |
 | **V** | Fala com o Atlas pelo microfone (o mesmo que clicar no ícone de microfone do chat) |
 | **I** | Abre ou fecha o painel "Integração ao vivo" (chamadas de API em tempo real) |

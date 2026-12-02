@@ -377,4 +377,9 @@ body.is-auto .pr-more { background: #8f2a31; }
 .pr-lang button { height: 28px; min-width: 32px; padding: 0 6px; border-radius: 6px; font-size: 11.5px; font-weight: 700; color: #a8a8bc; letter-spacing: .04em; }
 .pr-lang button:hover { color: #fff; background: rgba(255,255,255,.08); }
 .pr-lang button.on { background: #fff; color: #1b1b26; }
+.pr-spd { display: flex; align-items: center; padding: 2px 2px 2px 8px; border-radius: 8px; background: rgba(255,255,255,.07); gap: 2px; color: #8e8ea4; margin-left: 4px; }
+.pr-spd svg { margin-right: 4px; flex: none; }
+.pr-spd button { height: 28px; min-width: 34px; padding: 0 6px; border-radius: 6px; font-size: 11.5px; font-weight: 700; color: #a8a8bc; font-variant-numeric: tabular-nums; }
+.pr-spd button:hover { color: #fff; background: rgba(255,255,255,.08); }
+.pr-spd button.on { background: #fff; color: #1b1b26; }
 @media (max-width: 1640px) { .pv-btn:not(.on) span { display: none; } .pv-btn { padding: 0 9px; } }
